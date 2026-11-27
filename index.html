@@ -1,0 +1,4359 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APInverso — Apresentação Interativa Cyber-HUD | Grupo 4 • Demanda Industrial 15 (SESMT)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #070b14;
+      --bg-surface: rgba(13, 20, 36, 0.82);
+      --bg-card: rgba(19, 29, 49, 0.72);
+      --bg-card-elevated: rgba(28, 41, 68, 0.78);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glass: rgba(255, 255, 255, 0.12);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --cyan: #38bdf8;
+      --cyan-dark: #0284c7;
+      --amber: #facc15;
+      --amber-dark: #eab308;
+      --emerald: #22c55e;
+      --emerald-dark: #16a34a;
+      --rose: #f43f5e;
+      --rose-dark: #e11d48;
+
+      /* Dynamic Speaker Aura Tokens (Updated smoothly per slide) */
+      --speaker-accent: #38bdf8;
+      --speaker-secondary: #f43f5e;
+      --speaker-glow: rgba(56, 189, 248, 0.22);
+      --speaker-glow-soft: rgba(56, 189, 248, 0.09);
+
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Consolas', 'Courier New', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      font-family: var(--font-sans);
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Animated Technical Grid + Dynamic Speaker Radial Auras */
+    .cyber-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .cyber-grid {
+      position: absolute;
+      inset: -40px;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+      background-size: 40px 40px;
+      animation: gridDrift 28s linear infinite;
+    }
+
+    @keyframes gridDrift {
+      0% { transform: translate(0, 0); }
+      100% { transform: translate(40px, 40px); }
+    }
+
+    .ambient-aura-top {
+      position: absolute;
+      top: -18%;
+      left: 8%;
+      width: 58vw;
+      height: 58vw;
+      max-width: 780px;
+      max-height: 780px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--speaker-glow) 0%, transparent 68%);
+      filter: blur(42px);
+      transition: background 0.85s ease;
+    }
+
+    .ambient-aura-bottom {
+      position: absolute;
+      bottom: -22%;
+      right: 4%;
+      width: 52vw;
+      height: 52vw;
+      max-width: 700px;
+      max-height: 700px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--speaker-glow-soft) 0%, transparent 70%);
+      filter: blur(48px);
+      transition: background 0.85s ease;
+    }
+
+    #cyberParticlesCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Main Deck Shell */
+    .deck-shell {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Top Progress Bar with Glowing Tip */
+    .top-progress-track {
+      height: 4px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.07);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .top-progress-fill {
+      height: 100%;
+      width: 12.5%;
+      background: linear-gradient(90deg, var(--speaker-accent), #ffffff, var(--speaker-accent));
+      background-size: 200% 100%;
+      animation: shimmerProgress 3s linear infinite;
+      transition: width 0.42s cubic-bezier(0.22, 1, 0.36, 1), background 0.5s ease;
+      box-shadow: 0 0 14px var(--speaker-accent);
+    }
+
+    @keyframes shimmerProgress {
+      0% { background-position: 200% 0; }
+      100% { background-position: 0% 0; }
+    }
+
+    /* Compact Cyber-HUD Header */
+    .deck-header {
+      height: 62px;
+      padding: 0 24px;
+      background: rgba(10, 16, 30, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .header-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-glass);
+    }
+
+    /* Live Speaker HUD Pill with Avatar */
+    .speaker-hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 14px 4px 6px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid var(--speaker-accent);
+      color: #f8fafc;
+      box-shadow: 0 0 18px var(--speaker-glow);
+      transition: border-color 0.45s ease, box-shadow 0.45s ease;
+    }
+
+    .hud-avatar-mini {
+      display: flex;
+      align-items: center;
+    }
+
+    .hud-avatar-mini svg {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid var(--speaker-accent);
+    }
+
+    .hud-avatar-mini svg + svg {
+      margin-left: -8px;
+    }
+
+    .speaker-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--speaker-accent);
+      box-shadow: 0 0 10px var(--speaker-accent);
+      animation: pulseBeacon 1.6s infinite;
+    }
+
+    @keyframes pulseBeacon {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.55; }
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slide-counter {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--speaker-accent);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-glass);
+      padding: 5px 12px;
+      border-radius: 8px;
+      transition: color 0.4s ease;
+    }
+
+    .btn-hud {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+      padding: 6px 13px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .btn-hud:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: var(--speaker-accent);
+      box-shadow: 0 0 12px var(--speaker-glow);
+      transform: translateY(-1px);
+    }
+
+    /* Slides Viewport */
+    .slides-viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 20px 30px;
+      overflow-y: auto;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(34px) scale(0.985);
+      transition: opacity 0.38s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.38s;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0) scale(1);
+    }
+
+    .slide.prev-exit {
+      transform: translateX(-34px) scale(0.985);
+    }
+
+    /* Staggered Entrance Animation for Active Slide Elements */
+    .slide.active .stagger-item {
+      animation: staggerSlideUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      animation-delay: calc(var(--stagger-idx, 0) * 65ms);
+    }
+
+    @keyframes staggerSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .slide-inner {
+      max-width: 1460px;
+      width: 100%;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Slide Header Bar */
+    .slide-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    .slide-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--speaker-accent);
+      margin-bottom: 4px;
+    }
+
+    .slide-title {
+      font-size: clamp(1.35rem, 2.2vw, 1.95rem);
+      font-weight: 900;
+      color: var(--text-primary);
+      line-height: 1.16;
+      letter-spacing: -0.4px;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .speaker-badge-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid var(--speaker-accent);
+      padding: 6px 16px 6px 8px;
+      border-radius: 999px;
+      box-shadow: 0 0 20px var(--speaker-glow);
+    }
+
+    .speaker-badge-card .avatar-group {
+      display: flex;
+      align-items: center;
+    }
+
+    .speaker-badge-card .avatar-group svg {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 2px solid #0f172a;
+    }
+
+    .speaker-badge-card .avatar-group svg + svg {
+      margin-left: -11px;
+    }
+
+    .speaker-badge-role {
+      font-size: 0.67rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--speaker-accent);
+      display: block;
+    }
+
+    .speaker-badge-name {
+      font-size: 0.9rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+
+    /* Glassmorphism Cards + 3D Tilt + Spotlight Hover */
+    .glass-panel {
+      position: relative;
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glass);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.16s ease-out;
+      transform-style: preserve-3d;
+    }
+
+    .glass-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.085),
+        transparent 65%
+      );
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .glass-panel:hover::before {
+      opacity: 1;
+    }
+
+    .glass-panel:hover {
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 16px 38px -8px rgba(0, 0, 0, 0.65), 0 0 18px var(--speaker-glow-soft);
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+    }
+
+    /* Animated Logo Keyframes */
+    @keyframes spinCalibration {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes dashTelemetry {
+      to { stroke-dashoffset: -24; }
+    }
+
+    @keyframes pulseLogoAura {
+      0%, 100% { filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45)); }
+      50% { filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.8)); }
+    }
+
+    .logo-calib-ring {
+      transform-origin: 54px 56px;
+      animation: spinCalibration 22s linear infinite;
+    }
+
+    .logo-flow-arrow {
+      stroke-dasharray: 8 4;
+      animation: dashTelemetry 1.4s linear infinite;
+    }
+
+    .logo-hero-svg {
+      animation: pulseLogoAura 3.5s ease-in-out infinite;
+    }
+
+    /* ================= SLIDE 1: COVER ================= */
+    .cover-hero {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 16px;
+    }
+
+    .cover-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.2);
+    }
+
+    .cover-title {
+      font-size: clamp(1.55rem, 2.9vw, 2.45rem);
+      font-weight: 900;
+      line-height: 1.15;
+      max-width: 980px;
+      background: linear-gradient(135deg, #ffffff 25%, #7dd3fc 70%, #facc15 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .cover-subtitle {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      max-width: 780px;
+      line-height: 1.5;
+    }
+
+    .team-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+      padding: 18px 16px;
+    }
+
+    .team-avatars-pair {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .team-avatars-pair svg {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 3px solid #0f172a;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .team-avatars-pair svg + svg {
+      margin-left: -14px;
+    }
+
+    .team-step-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .team-name {
+      font-size: 1.06rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+
+    .team-role {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      line-height: 1.42;
+    }
+
+    .btn-cta-glow {
+      position: relative;
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      color: #030b16;
+      border: none;
+      padding: 14px 34px;
+      border-radius: 12px;
+      font-size: 1.06rem;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn-cta-glow:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 0 36px rgba(56, 189, 248, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    /* ================= SLIDE 2: ADHONAY FIELD ANALYSIS ================= */
+    .timeline-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .date-chip {
+      font-family: var(--font-mono);
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      color: #fde047;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 8px;
+    }
+
+    .problem-alert-box {
+      background: rgba(244, 63, 94, 0.11);
+      border: 1px solid rgba(244, 63, 94, 0.4);
+      border-left: 5px solid var(--rose);
+      border-radius: 12px;
+      padding: 13px 15px;
+      margin-top: 12px;
+    }
+
+    .problem-alert-box h4 {
+      color: #fda4af;
+      font-size: 0.88rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .problem-alert-box p {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.48;
+    }
+
+    .impact-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .impact-list li {
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      line-height: 1.42;
+    }
+
+    .sector-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .sector-btn-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1.5px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text-primary);
+      font-family: inherit;
+      transition: all 0.22s ease;
+    }
+
+    .sector-btn-card:hover {
+      border-color: var(--amber);
+      transform: translateY(-2px);
+    }
+
+    .sector-btn-card.active {
+      background: rgba(250, 204, 21, 0.15);
+      border-color: var(--amber);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.24);
+    }
+
+    .sector-code {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: var(--amber);
+      text-transform: uppercase;
+    }
+
+    .sector-name {
+      font-size: 0.96rem;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .sector-detail-drawer {
+      margin-top: 12px;
+      background: rgba(8, 13, 25, 0.85);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1.1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    /* Telemetry Animated Gauge Bars */
+    .gauge-block {
+      margin-bottom: 8px;
+    }
+    .gauge-block:last-child {
+      margin-bottom: 0;
+    }
+    .gauge-label-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .gauge-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .gauge-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.35s ease;
+    }
+
+    /* ================= SLIDE 3: BPMN 2.0 INTERACTIVE ================= */
+    .bpmn-wrapper {
+      background: rgba(8, 13, 26, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 16px;
+      padding: 14px;
+      overflow-x: auto;
+      box-shadow: inset 0 0 28px rgba(2, 132, 199, 0.12);
+    }
+
+    .bpmn-svg {
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+      display: block;
+    }
+
+    .bpmn-flow-pulse {
+      stroke-dasharray: 10 6;
+      animation: dashTelemetry 1.6s linear infinite;
+    }
+
+    .bpmn-node {
+      cursor: pointer;
+      transition: filter 0.2s ease;
+    }
+
+    .bpmn-node:hover {
+      filter: brightness(1.2) drop-shadow(0 0 10px rgba(56, 189, 248, 0.7));
+    }
+
+    .bpmn-node.selected rect,
+    .bpmn-node.selected polygon,
+    .bpmn-node.selected circle {
+      stroke: #facc15 !important;
+      stroke-width: 3.5px !important;
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.6));
+    }
+
+    .bpmn-inspector {
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-left: 5px solid var(--cyan);
+      border-radius: 12px;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    /* ================= SLIDE 4: BUSINESS RULES CARDS & SCOPE ================= */
+    .rn-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    .rn-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rn-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      width: fit-content;
+    }
+
+    .status-chip {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+    }
+
+    .st-danger { background: rgba(244, 63, 94, 0.2); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.45); }
+    .st-warn { background: rgba(250, 204, 21, 0.18); color: #fef08a; border: 1px solid rgba(250, 204, 21, 0.45); }
+    .st-ok { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); }
+
+    /* ================= SLIDE 5: C CODE EVOLUTION + SYNTAX HIGHLIGHT ================= */
+    .code-tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .code-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .code-tab {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .code-tab:hover {
+      border-color: var(--emerald);
+      color: var(--text-primary);
+    }
+
+    .code-tab.active {
+      background: rgba(34, 197, 94, 0.2);
+      border-color: var(--emerald);
+      color: #86efac;
+      box-shadow: 0 0 14px rgba(34, 197, 94, 0.25);
+    }
+
+    .code-viewer-box {
+      background: #050811;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      border-radius: 12px;
+      padding: 14px 16px;
+      max-height: 365px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.79rem;
+      line-height: 1.52;
+      color: #e2e8f0;
+      white-space: pre;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Syntax Highlighting Tokens */
+    .syn-kw { color: #c084fc; font-weight: 700; }
+    .syn-type { color: #38bdf8; font-weight: 700; }
+    .syn-str { color: #4ade80; }
+    .syn-com { color: #64748b; font-style: italic; }
+    .syn-num { color: #fbbf24; }
+    .syn-fn { color: #60a5fa; }
+    .syn-pp { color: #fb7185; font-weight: 700; }
+
+    .diff-item {
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.83rem;
+      line-height: 1.44;
+      border-left: 3px solid var(--emerald);
+    }
+
+    /* ================= SLIDE 6: LIVE C TERMINAL SIMULATOR ================= */
+    .sim-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .sim-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .sim-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sim-field.full {
+      grid-column: 1 / -1;
+    }
+
+    .sim-field label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .sim-field input,
+    .sim-field select {
+      background: rgba(6, 10, 20, 0.9);
+      border: 1.5px solid var(--border-glass);
+      color: var(--text-primary);
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .sim-field input:focus,
+    .sim-field select:focus {
+      border-color: var(--emerald);
+      box-shadow: 0 0 12px rgba(34, 197, 94, 0.25);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+
+    .preset-btn {
+      font-size: 0.73rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-glass);
+      background: rgba(15, 23, 42, 0.75);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--emerald);
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    .live-telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: rgba(6, 10, 20, 0.78);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-top: 10px;
+    }
+
+    .sim-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .terminal-window {
+      background: #04070e;
+      border: 1.5px solid rgba(34, 197, 94, 0.4);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 22px rgba(34, 197, 94, 0.14);
+    }
+
+    .terminal-titlebar {
+      background: #111827;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #1f2937;
+    }
+
+    .term-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .term-dots span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+    }
+
+    .term-output {
+      flex: 1;
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      min-height: 330px;
+      max-height: 390px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .t-cyan { color: #38bdf8; font-weight: 700; }
+    .t-green { color: #4ade80; font-weight: 700; }
+    .t-yellow { color: #facc15; font-weight: 700; }
+    .t-red { color: #fb7185; font-weight: 700; }
+    .t-dim { color: #64748b; }
+
+    /* ================= SLIDE 7: INTEGRATED KANBAN BOARD ================= */
+    .kanban-controls-bar {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kb-filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kb-chip {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border-glass);
+      color: var(--text-secondary);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.16s ease;
+    }
+
+    .kb-chip:hover {
+      border-color: var(--rose);
+      color: #ffffff;
+    }
+
+    .kb-chip.active {
+      background: var(--rose);
+      color: #ffffff;
+      border-color: var(--rose);
+      box-shadow: 0 0 14px rgba(244, 63, 94, 0.4);
+    }
+
+    .kb-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .kb-progress-track {
+      width: 120px;
+      height: 9px;
+      background: #090e1a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border-glass);
+    }
+
+    .kb-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--cyan), var(--emerald));
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    .kanban-whiteboard {
+      background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+      border: 4px solid #64748b;
+      border-radius: 16px;
+      padding: 13px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      color: #0f172a;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+    }
+
+    .kb-col {
+      background: #e2e8f0;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      min-height: 400px;
+      transition: all 0.22s ease;
+    }
+
+    .kb-col.dimmed {
+      opacity: 0.28;
+      filter: grayscale(60%);
+    }
+
+    .kb-col.highlighted {
+      border-color: #0f172a;
+      box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.35);
+    }
+
+    .kb-col.drag-over {
+      background: #e0f2fe;
+      border: 2px dashed #0284c7;
+    }
+
+    .kb-col-header {
+      padding: 9px 10px 8px;
+      border-bottom: 2px solid #cbd5e1;
+      border-radius: 10px 10px 0 0;
+      text-align: center;
+      position: relative;
+    }
+
+    .kb-col-1 .kb-col-header { background: #fef9c3; border-bottom-color: #eab308; }
+    .kb-col-2 .kb-col-header { background: #e0f2fe; border-bottom-color: #0284c7; }
+    .kb-col-3 .kb-col-header { background: #dcfce7; border-bottom-color: #16a34a; }
+    .kb-col-4 .kb-col-header { background: #ffe4e6; border-bottom-color: #e11d48; }
+
+    .kb-col-badge {
+      font-size: 0.64rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      color: #1e293b;
+      display: inline-block;
+    }
+
+    .kb-col-title {
+      font-size: 0.86rem;
+      font-weight: 900;
+      color: #0f172a;
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+
+    .kb-col-resp {
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 1px;
+    }
+
+    .kb-col-count {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 0.67rem;
+      font-weight: 800;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .kb-cards-list {
+      flex: 1;
+      padding: 9px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    .kb-postit {
+      border-radius: 5px 5px 12px 5px;
+      padding: 8px 10px 7px;
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
+      cursor: pointer;
+      position: relative;
+      border-left: 4px solid rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .kb-postit:hover {
+      transform: translateY(-2px) rotate(-0.5deg) scale(1.015);
+      box-shadow: 0 9px 18px rgba(15, 23, 42, 0.22);
+    }
+
+    .kb-postit.t1 { background: linear-gradient(165deg, #fef9c3 0%, #fef08a 100%); border-left-color: #eab308; }
+    .kb-postit.t2 { background: linear-gradient(165deg, #e0f2fe 0%, #bae6fd 100%); border-left-color: #0284c7; }
+    .kb-postit.t3 { background: linear-gradient(165deg, #dcfce7 0%, #bbf7d0 100%); border-left-color: #16a34a; }
+    .kb-postit.t4 { background: linear-gradient(165deg, #ffe4e6 0%, #fecdd3 100%); border-left-color: #e11d48; }
+
+    .kb-pin {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+    .t1 .kb-pin { background: #dc2626; }
+    .t2 .kb-pin { background: #1d4ed8; }
+    .t3 .kb-pin { background: #15803d; }
+    .t4 .kb-pin { background: #be123c; }
+
+    .kb-postit-meta {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 3px;
+      padding-right: 12px;
+    }
+
+    .kb-num {
+      font-size: 0.64rem;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.12);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .kb-tag {
+      font-size: 0.63rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #334155;
+    }
+
+    .kb-postit-title {
+      font-size: 0.79rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.28;
+    }
+
+    .kb-postit-foot {
+      margin-top: 5px;
+      padding-top: 4px;
+      border-top: 1px dashed rgba(15, 23, 42, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+
+    .kb-st-pill {
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.62rem;
+      font-weight: 800;
+    }
+    .kb-st-done { background: #16a34a; color: #fff; }
+    .kb-st-doing { background: #f59e0b; color: #fff; }
+    .kb-st-todo { background: rgba(15, 23, 42, 0.14); color: #1e293b; }
+
+    .kb-col-footer {
+      padding: 7px;
+      border-top: 1px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 0 0 10px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .kb-avatar-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 2px 8px 2px 3px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 800;
+      color: #0f172a;
+      cursor: pointer;
+    }
+
+    .kb-avatar-pill svg {
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+    }
+
+    .kb-tray {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px 0;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    .kb-markers {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kb-eraser {
+      width: 54px;
+      height: 13px;
+      background: linear-gradient(to bottom, #334155 65%, #94a3b8 65%);
+      border-radius: 3px;
+    }
+
+    .kb-marker {
+      width: 40px;
+      height: 7px;
+      border-radius: 4px;
+      background: #f8fafc;
+      position: relative;
+    }
+    .kb-marker::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 11px;
+      height: 7px;
+      border-radius: 0 4px 4px 0;
+    }
+    .kb-marker.m1::after { background: #0284c7; }
+    .kb-marker.m2::after { background: #e11d48; }
+    .kb-marker.m3::after { background: #16a34a; }
+    .kb-marker.m4::after { background: #0f172a; }
+
+    /* ================= SLIDE 8: AI TRANSPARENCY MATRIX ================= */
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+    .matrix-table th {
+      text-align: left;
+      padding: 9px 11px;
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--rose);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      border-bottom: 1px solid var(--border-glass);
+    }
+    .matrix-table td {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .matrix-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* ================= BOTTOM SLIDE NAVIGATION BAR ================= */
+    .deck-footer {
+      height: 66px;
+      padding: 0 24px;
+      background: rgba(10, 16, 30, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-glass);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      padding: 10px 22px;
+      border-radius: 10px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn-prev {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border-glass);
+      color: var(--text-primary);
+    }
+
+    .nav-btn-prev:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--speaker-accent);
+    }
+
+    .nav-btn-prev:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .nav-btn-next {
+      background: var(--speaker-accent);
+      border: none;
+      color: #04101d;
+      box-shadow: 0 0 18px var(--speaker-glow);
+      transition: background 0.45s ease, box-shadow 0.45s ease, transform 0.18s ease;
+    }
+
+    .nav-btn-next:hover {
+      transform: translateY(-1px) scale(1.02);
+      filter: brightness(1.08);
+    }
+
+    .slide-tabs-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+
+    .slide-tab-dot {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-glass);
+      color: var(--text-muted);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+      transition: all 0.18s ease;
+    }
+
+    .slide-tab-dot:hover {
+      color: var(--text-primary);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .slide-tab-dot.active {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--speaker-accent);
+      color: var(--speaker-accent);
+      box-shadow: 0 0 12px var(--speaker-glow);
+    }
+
+    /* ================= MODALS (NO ALERT/CONFIRM) ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.8);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 200;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 16px;
+      max-width: 580px;
+      width: 100%;
+      overflow: hidden;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.6);
+      border: 2px solid #cbd5e1;
+      animation: staggerSlideUp 0.25s ease;
+    }
+
+    .modal-head {
+      padding: 16px 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .modal-head.t1 { background: #fef9c3; border-bottom-color: #eab308; }
+    .modal-head.t2 { background: #e0f2fe; border-bottom-color: #0284c7; }
+    .modal-head.t3 { background: #dcfce7; border-bottom-color: #16a34a; }
+    .modal-head.t4 { background: #ffe4e6; border-bottom-color: #e11d48; }
+    .modal-head.tdark { background: #0f172a; color: #f8fafc; border-bottom-color: #f43f5e; }
+
+    .modal-close-btn {
+      background: rgba(15, 23, 42, 0.12);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: inherit;
+    }
+
+    .modal-body-content {
+      padding: 20px;
+      line-height: 1.55;
+    }
+
+    .modal-body-content h4 {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+
+    .modal-desc-box {
+      background: #f8fafc;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border-left: 4px solid #0284c7;
+      font-size: 0.94rem;
+      margin-bottom: 16px;
+    }
+
+    .modal-list {
+      list-style: none;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+    }
+
+    .modal-list li::before {
+      content: "▸ ";
+      color: #0284c7;
+      font-weight: 900;
+    }
+
+    .st-btn-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .st-select-btn {
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .st-select-btn.sel-todo { background: #334155; color: #fff; border-color: #334155; }
+    .st-select-btn.sel-doing { background: #f59e0b; color: #fff; border-color: #d97706; }
+    .st-select-btn.sel-done { background: #16a34a; color: #fff; border-color: #15803d; }
+
+    .modal-foot {
+      padding: 12px 20px;
+      background: #f8fafc;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .m-input-group {
+      margin-bottom: 12px;
+    }
+    .m-input-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+    .m-input-group input,
+    .m-input-group select,
+    .m-input-group textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .inline-error {
+      color: #dc2626;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-top: 4px;
+      display: none;
+    }
+
+    /* Toast Notification */
+    .toast-banner {
+      position: fixed;
+      bottom: 80px;
+      right: 24px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1.5px solid var(--speaker-accent);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      z-index: 300;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    .toast-banner.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 1180px) {
+      .rn-cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .grid-4, .kanban-whiteboard {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .sim-layout, .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .sector-cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .sector-detail-drawer {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .deck-header {
+        padding: 0 12px;
+      }
+      .header-tag {
+        display: none;
+      }
+      .slide {
+        padding: 14px;
+      }
+      .grid-4, .kanban-whiteboard, .rn-cards-grid, .sector-cards-grid, .sim-form-grid, .live-telemetry-strip {
+        grid-template-columns: 1fr;
+      }
+      .deck-footer {
+        padding: 0 12px;
+      }
+      .slide-tabs-strip {
+        display: none;
+      }
+      .nav-btn {
+        padding: 10px 16px;
+        font-size: 0.88rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cyber-HUD Animated Backdrop + Particle Canvas -->
+  <div class="cyber-backdrop" aria-hidden="true">
+    <div class="cyber-grid"></div>
+    <div class="ambient-aura-top"></div>
+    <div class="ambient-aura-bottom"></div>
+    <canvas id="cyberParticlesCanvas"></canvas>
+  </div>
+
+  <div class="deck-shell">
+    <!-- Top Progress Bar -->
+    <div class="top-progress-track">
+      <div class="top-progress-fill" id="topProgressFill"></div>
+    </div>
+
+    <!-- Fixed Compact Cyber-HUD Header -->
+    <header class="deck-header">
+      <div class="header-left" onclick="goToSlide(0)" title="Voltar para a Capa (Slide 1)">
+        <!-- Compact Custom SVG Logo APInverso -->
+        <svg width="166" height="38" viewBox="0 0 220 50" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo APInverso">
+          <defs>
+            <linearGradient id="hdrShieldGrad" x1="4" y1="4" x2="44" y2="46" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+            <linearGradient id="hdrAmberGrad" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#facc15"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <polygon points="24,3 42,13 42,35 24,46 6,35 6,13" fill="#0f172a" stroke="url(#hdrShieldGrad)" stroke-width="2.5"/>
+          <path d="M15 21 C15 15.5, 33 15.5, 33 21 Z" fill="url(#hdrAmberGrad)"/>
+          <line x1="24" y1="14.5" x2="24" y2="21" stroke="#0f172a" stroke-width="1.8"/>
+          <rect x="13" y="20.5" width="22" height="2.4" rx="1.2" fill="#facc15"/>
+          <path d="M15 27 H31 L27.5 24" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M33 33 H17 L20.5 36" stroke="#facc15" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M36 18 C38.5 21, 38.5 27, 36 30" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>
+          <text x="52" y="33" font-family="Inter, sans-serif" font-weight="900" font-size="24" letter-spacing="-0.5">
+            <tspan fill="#38bdf8">API</tspan><tspan fill="#f8fafc">nverso</tspan>
+          </text>
+        </svg>
+        <span class="header-tag">Grupo 4 • Demanda 15 • SESMT</span>
+      </div>
+
+      <!-- Dynamic "AGORA FALANDO" HUD Pill -->
+      <div class="speaker-hud-pill" id="headerSpeakerPill">
+        <div class="hud-avatar-mini" id="hudMiniAvatar"></div>
+        <span class="speaker-pulse"></span>
+        <span id="headerSpeakerText">AGORA FALANDO: Grupo 4 (Visão Geral)</span>
+      </div>
+
+      <div class="header-right">
+        <span class="slide-counter" id="slideCounter">Slide 1 de 8</span>
+        <button class="btn-hud" onclick="toggleFullscreen()" title="Alternar Tela Cheia (F11)">
+          ⛶ Tela Cheia
+        </button>
+      </div>
+    </header>
+
+    <!-- Slides Viewport -->
+    <main class="slides-viewport" id="slidesViewport">
+
+      <!-- =========================================================
+           SLIDE 1: CAPA & APRESENTAÇÃO DO PROJETO
+      ========================================================= -->
+      <section class="slide active" data-slide="0" data-theme="cover" data-speaker="AGORA FALANDO: Grupo 4 (Abertura)">
+        <div class="slide-inner">
+          <div class="cover-hero stagger-item" style="--stagger-idx: 0;">
+            <div class="cover-pill">Demanda Industrial 15 • Siderurgia e Caldeiraria Pesada • Grupo 4</div>
+
+            <!-- Exclusive Animated SVG Logo APInverso -->
+            <svg class="logo-hero-svg" width="410" height="110" viewBox="0 0 430 112" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Principal APInverso">
+              <defs>
+                <linearGradient id="heroShieldStroke" x1="12" y1="8" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#38bdf8"/>
+                  <stop offset="55%" stop-color="#0284c7"/>
+                  <stop offset="100%" stop-color="#facc15"/>
+                </linearGradient>
+                <linearGradient id="heroHelmet" x1="30" y1="22" x2="78" y2="48" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#fde047"/>
+                  <stop offset="100%" stop-color="#f59e0b"/>
+                </linearGradient>
+                <linearGradient id="metallicText" x1="114" y1="20" x2="410" y2="75" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="60%" stop-color="#e2e8f0"/>
+                  <stop offset="100%" stop-color="#94a3b8"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Outer Hexagonal Industrial Shield -->
+              <polygon points="54,6 96,30 96,82 54,106 12,82 12,30" fill="#0b1222" stroke="url(#heroShieldStroke)" stroke-width="4"/>
+              <!-- Rotating Calibration Ring -->
+              <circle class="logo-calib-ring" cx="54" cy="56" r="36" fill="none" stroke="rgba(56, 189, 248, 0.42)" stroke-width="1.8" stroke-dasharray="6 4"/>
+
+              <!-- Stylized Safety Helmet -->
+              <path d="M34 45 C34 31, 74 31, 74 45 Z" fill="url(#heroHelmet)"/>
+              <rect x="51" y="29" width="6" height="16" rx="2" fill="#0b1222"/>
+              <rect x="29" y="44" width="50" height="5" rx="2.5" fill="#facc15"/>
+
+              <!-- Inverted Double Telemetry Arrows -->
+              <path class="logo-flow-arrow" d="M33 59 H71 L63 52" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="logo-flow-arrow" d="M75 73 H37 L45 80" stroke="#facc15" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+              <!-- Acoustic Sound Waves -->
+              <path d="M79 38 C84 44, 84 56, 79 62" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M84 34 C91 42, 91 58, 84 66" stroke="rgba(56, 189, 248, 0.5)" stroke-width="2.2" stroke-linecap="round"/>
+
+              <!-- Brand Wordmark -->
+              <text x="114" y="68" font-family="Inter, sans-serif" font-weight="900" font-size="52" letter-spacing="-1.5">
+                <tspan fill="#38bdf8">API</tspan><tspan fill="url(#metallicText)">nverso</tspan>
+              </text>
+              <text x="117" y="90" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12" letter-spacing="2" fill="#facc15">
+                MONITORAMENTO DE RISCOS E EPIs (SESMT)
+              </text>
+            </svg>
+
+            <h1 class="cover-title">
+              Sistema Inteligente de Monitoramento de Riscos Ambientais e Conformidade de EPIs (SESMT)
+            </h1>
+            <p class="cover-subtitle">
+              Da imersão no chão de fábrica à automação determinística em Linguagem C: substituindo blocos de papel semanais por bloqueio imediato e prevenção ativa em Soldagem, Corte Térmico, Pintura Industrial e Fundição.
+            </p>
+          </div>
+
+          <!-- Team Lineup Cards with 3D Tilt + Spotlight -->
+          <div class="grid-4">
+            <div class="glass-panel team-card tilt-card stagger-item" style="--stagger-idx: 1; border-top: 3px solid #eab308;">
+              <div class="team-avatars-pair" id="coverAvatarAdhonay"></div>
+              <span class="team-step-tag" style="background:rgba(234,179,8,0.18);color:#fde047;">1. Etapa 01 • Campo</span>
+              <div class="team-name">Adhonay</div>
+              <div class="team-role">Imersão presencial na fábrica, acompanhamento das rondas do SESMT e diagnóstico dos gargalos.</div>
+            </div>
+
+            <div class="glass-panel team-card tilt-card stagger-item" style="--stagger-idx: 2; border-top: 3px solid #0284c7;">
+              <div class="team-avatars-pair" id="coverAvatarBS"></div>
+              <span class="team-step-tag" style="background:rgba(56,189,248,0.18);color:#7dd3fc;">2. Etapa 02 • Regras</span>
+              <div class="team-name">Bernado &amp; Shevichenco</div>
+              <div class="team-role">Modelagem do fluxo BPMN 2.0 e engenharia das regras de negócio consolidadas (RN-01 a RN-05).</div>
+            </div>
+
+            <div class="glass-panel team-card tilt-card stagger-item" style="--stagger-idx: 3; border-top: 3px solid #16a34a;">
+              <div class="team-avatars-pair" id="coverAvatarDiego"></div>
+              <span class="team-step-tag" style="background:rgba(34,197,94,0.18);color:#86efac;">3. Etapa 03 • Código C</span>
+              <div class="team-name">Diego</div>
+              <div class="team-role">Desenvolvimento em Linguagem C, evolução das 3 versões com I.A. e simulador CLI ao vivo.</div>
+            </div>
+
+            <div class="glass-panel team-card tilt-card stagger-item" style="--stagger-idx: 4; border-top: 3px solid #e11d48;">
+              <div class="team-avatars-pair" id="coverAvatarG4"></div>
+              <span class="team-step-tag" style="background:rgba(244,63,94,0.18);color:#fda4af;">4. Etapa 04 • Gestão</span>
+              <div class="team-name">Grupo 4</div>
+              <div class="team-role">Quadro Kanban interativo, documentação de uso de I.A., rastreabilidade e entrega final.</div>
+            </div>
+          </div>
+
+          <div class="stagger-item" style="--stagger-idx: 5; text-align:center; margin-top:2px;">
+            <button class="btn-cta-glow" onclick="nextSlide()">
+              Iniciar Apresentação →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 2: ETAPA 01 — ADHONAY (IMERSÃO NA FÁBRICA)
+      ========================================================= -->
+      <section class="slide" data-slide="1" data-theme="adhonay" data-speaker="AGORA FALANDO: Adhonay (Análise de Campo)">
+        <div class="slide-inner">
+          <div class="slide-top-bar stagger-item" style="--stagger-idx: 0;">
+            <div>
+              <div class="slide-kicker">Etapa 01 • Coordenação de Análise de Negócios</div>
+              <h2 class="slide-title">Imersão na Fábrica &amp; Diagnóstico do Problema</h2>
+            </div>
+            <div class="speaker-badge-card">
+              <div class="avatar-group" id="badgeAvatarAdhonay"></div>
+              <div>
+                <span class="speaker-badge-role">Campo: 20/11/26 • Entrega: 23/11/23</span>
+                <span class="speaker-badge-name">ADHONAY</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <!-- Left Column: Field Immersion Story -->
+            <div class="glass-panel tilt-card stagger-item" style="--stagger-idx: 1;">
+              <div class="panel-title">🏭 Vivência Presencial na Siderurgia &amp; Caldeiraria</div>
+              <div class="timeline-strip">
+                <span class="date-chip">📅 Visita Técnica em Campo: 20/11/26</span>
+                <span class="date-chip">📄 Relatório Diagnóstico (3 págs.): 23/11/23</span>
+              </div>
+              <p style="font-size:0.9rem;color:var(--text-secondary);line-height:1.52;">
+                Assumindo o papel de integrante atuando presencialmente na planta industrial, <strong style="color:#fde047;">Adhonay</strong> acompanhou as rondas diárias dos técnicos do <strong>SESMT</strong> nos 4 setores mais críticos da fábrica.
+              </p>
+
+              <div class="problem-alert-box">
+                <h4>🚨 Situação-Problema: Blocos de Papel &amp; Atraso de até 5 Dias</h4>
+                <p>
+                  As medições de <strong>ruído (dB)</strong>, <strong>temperatura (°C)</strong> e <strong>uso de EPIs</strong> eram anotadas em <strong>blocos de papel físicos</strong> e consolidadas apenas no <strong>final da semana</strong> — impedindo qualquer ação preventiva na hora em que o trabalhador estava exposto.
+                </p>
+              </div>
+            </div>
+
+            <!-- Right Column: Critical Operational Impacts -->
+            <div class="glass-panel tilt-card stagger-item" style="--stagger-idx: 2;">
+              <div class="panel-title">⚠️ Consequências Críticas da Falha de Tempo Real</div>
+              <ul class="impact-list">
+                <li>
+                  <span style="font-size:1.1rem;">🔥</span>
+                  <div><strong style="color:#f8fafc;">Fadiga Extrema &amp; Sobrecarga Térmica:</strong> Operadores seguiam trabalhando sem pausa térmica e hidratação obrigatória quando o calor passava do teto.</div>
+                </li>
+                <li>
+                  <span style="font-size:1.1rem;">🦺</span>
+                  <div><strong style="color:#f8fafc;">Exposição sem EPI Completo:</strong> Falhas no uso de proteção individual não geravam bloqueio imediato antes da continuidade da tarefa.</div>
+                </li>
+                <li>
+                  <span style="font-size:1.1rem;">📝</span>
+                  <div><strong style="color:#f8fafc;">Extravio e Rasuras no Papel:</strong> Blocos sujeitos a fuligem, umidade e perda de rastreabilidade histórica por turno.</div>
+                </li>
+                <li>
+                  <span style="font-size:1.1rem;">⚖️</span>
+                  <div><strong style="color:#f8fafc;">Acidentes Graves &amp; Multas (NR-06 / NR-15):</strong> Passivo trabalhista elevado pelo descumprimento dos limites de insalubridade e proteção.</div>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Interactive 4 Factory Sectors Explorer with Animated Gauges -->
+          <div class="glass-panel stagger-item" style="--stagger-idx: 3; padding:14px 18px;">
+            <div class="panel-title" style="margin-bottom:8px;">
+              🔍 Inspecione os 4 Setores Vistoriados por Adhonay (Telemetria &amp; EPIs):
+            </div>
+            <div class="sector-cards-grid" id="sectorCardsGrid">
+              <button class="sector-btn-card active" onclick="selectSector(0, this)">
+                <div class="sector-code">Código 1 • Até 85 dB | Até 30°C</div>
+                <div class="sector-name">⚡ Soldagem</div>
+              </button>
+              <button class="sector-btn-card" onclick="selectSector(1, this)">
+                <div class="sector-code">Código 2 • Até 85 dB | Até 32°C</div>
+                <div class="sector-name">🔥 Corte Térmico</div>
+              </button>
+              <button class="sector-btn-card" onclick="selectSector(2, this)">
+                <div class="sector-code">Código 3 • Até 80 dB | Até 28°C</div>
+                <div class="sector-name">🎨 Pintura Industrial</div>
+              </button>
+              <button class="sector-btn-card" onclick="selectSector(3, this)">
+                <div class="sector-code">Código 4 • Até 85 dB | Até 34°C</div>
+                <div class="sector-name">🌋 Fundição</div>
+              </button>
+            </div>
+
+            <div class="sector-detail-drawer" id="sectorDetailDrawer">
+              <!-- Populated dynamically with animated gauges -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 3: ETAPA 02 (PARTE 1) — BERNADO & SHEVICHENCO (BPMN 2.0)
+      ========================================================= -->
+      <section class="slide" data-slide="2" data-theme="bs" data-speaker="AGORA FALANDO: Bernado & Shevichenco (BPMN 2.0)">
+        <div class="slide-inner">
+          <div class="slide-top-bar stagger-item" style="--stagger-idx: 0;">
+            <div>
+              <div class="slide-kicker">Etapa 02 (Parte 1) • Engenharia de Regras de Negócio</div>
+              <h2 class="slide-title">Fluxo de Processo BPMN 2.0 Interativo (3 Raias)</h2>
+            </div>
+            <div class="speaker-badge-card">
+              <div class="avatar-group" id="badgeAvatarBS1"></div>
+              <div>
+                <span class="speaker-badge-role">Engenharia de Regras de Negócio</span>
+                <span class="speaker-badge-name">BERNADO e SHEVICHENCO</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="stagger-item" style="--stagger-idx: 1; font-size:0.9rem;color:var(--text-secondary);line-height:1.5;">
+            Recebendo o diagnóstico de 3 páginas de Adhonay, <strong style="color:#38bdf8;">Bernado e Shevichenco</strong> modelaram o fluxo em <strong>BPMN 2.0</strong> interligando <strong style="color:#f8fafc;">Téc. SESMT</strong>, <strong style="color:#38bdf8;">Sistema (C)</strong> e <strong style="color:#facc15;">Setor Fabril</strong> com resposta imediata. <em>Clique em qualquer etapa do fluxo abaixo:</em>
+          </p>
+
+          <!-- Interactive BPMN 2.0 SVG Diagram with Animated Pulses -->
+          <div class="bpmn-wrapper stagger-item" style="--stagger-idx: 2;">
+            <svg class="bpmn-svg" viewBox="0 0 1060 330" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+                </marker>
+                <marker id="arrowRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+                </marker>
+                <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e"/>
+                </marker>
+                <marker id="arrowDashed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#facc15"/>
+                </marker>
+              </defs>
+
+              <!-- Pool 1: Monitoramento SESMT -->
+              <rect x="6" y="6" width="1048" height="224" rx="10" fill="#0b1222" stroke="#334155" stroke-width="2"/>
+              <rect x="6" y="6" width="38" height="224" rx="8" fill="#172033" stroke="#334155" stroke-width="1.5"/>
+              <text x="25" y="118" fill="#38bdf8" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle" transform="rotate(-90 25 118)">
+                MONITORAMENTO SESMT
+              </text>
+
+              <!-- Lane 1: Téc. SESMT -->
+              <rect x="44" y="6" width="1010" height="112" fill="rgba(56, 189, 248, 0.04)" stroke="#334155" stroke-width="1.5"/>
+              <text x="64" y="62" fill="#e2e8f0" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle" transform="rotate(-90 64 62)">
+                Téc. SESMT
+              </text>
+              <line x1="84" y1="6" x2="84" y2="230" stroke="#334155" stroke-width="1.5"/>
+
+              <!-- Lane 2: Sistema (C) -->
+              <rect x="44" y="118" width="1010" height="112" fill="rgba(15, 23, 42, 0.65)" stroke="#334155" stroke-width="1.5"/>
+              <text x="64" y="174" fill="#38bdf8" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle" transform="rotate(-90 64 174)">
+                Sistema (C)
+              </text>
+
+              <!-- Pool 2: Setor Fabril -->
+              <rect x="6" y="242" width="1048" height="82" rx="10" fill="#0b1222" stroke="#475569" stroke-width="2"/>
+              <rect x="6" y="242" width="78" height="82" rx="8" fill="#172033" stroke="#475569" stroke-width="1.5"/>
+              <text x="45" y="279" fill="#facc15" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle">Setor</text>
+              <text x="45" y="295" fill="#facc15" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle">Fabril</text>
+
+              <!-- Animated Light-Pulse Connectors -->
+              <line class="bpmn-flow-pulse" x1="138" y1="62" x2="174" y2="62" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrowCyan)"/>
+              <line x1="316" y1="62" x2="348" y2="62" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4 3"/>
+              <line class="bpmn-flow-pulse" x1="245" y1="90" x2="245" y2="142" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrowCyan)"/>
+              <line class="bpmn-flow-pulse" x1="322" y1="174" x2="372" y2="174" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrowCyan)"/>
+              <line class="bpmn-flow-pulse" x1="428" y1="174" x2="492" y2="174" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#arrowRed)"/>
+              <text x="458" y="165" fill="#fda4af" font-family="Inter, sans-serif" font-weight="800" font-size="11" text-anchor="middle">Crítico</text>
+              <polyline class="bpmn-flow-pulse" points="400,202 400,218 890,218 890,204" fill="none" stroke="#22c55e" stroke-width="2.3" marker-end="url(#arrowGreen)"/>
+              <text x="452" y="213" fill="#86efac" font-family="Inter, sans-serif" font-weight="800" font-size="11">Normal (Liberado)</text>
+              <line class="bpmn-flow-pulse" x1="565" y1="146" x2="565" y2="92" stroke="#f43f5e" stroke-width="2.4" marker-end="url(#arrowRed)"/>
+              <line class="bpmn-flow-pulse" x1="635" y1="90" x2="635" y2="254" stroke="#facc15" stroke-width="2.2" marker-end="url(#arrowDashed)"/>
+              <line class="bpmn-flow-pulse" x1="785" y1="254" x2="785" y2="92" stroke="#facc15" stroke-width="2.2" marker-end="url(#arrowDashed)"/>
+              <polyline class="bpmn-flow-pulse" points="855,62 890,62 890,142" fill="none" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrowCyan)"/>
+              <line class="bpmn-flow-pulse" x1="962" y1="174" x2="994" y2="174" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arrowCyan)"/>
+
+              <!-- NODES (Clickable) -->
+              <g class="bpmn-node selected" onclick="selectBpmnNode(0, this)">
+                <circle cx="120" cy="62" r="18" fill="#064e3b" stroke="#22c55e" stroke-width="3"/>
+                <text x="120" y="96" fill="#cbd5e1" font-family="Inter, sans-serif" font-weight="700" font-size="11" text-anchor="middle">Início</text>
+              </g>
+
+              <g class="bpmn-node" onclick="selectBpmnNode(1, this)">
+                <rect x="176" y="34" width="140" height="56" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2.2"/>
+                <text x="246" y="58" fill="#f8fafc" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle">Registrar Ronda</text>
+                <text x="246" y="75" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5" text-anchor="middle">[RN-01]</text>
+              </g>
+
+              <g class="bpmn-node" onclick="selectBpmnNode(1, this)">
+                <rect x="350" y="36" width="132" height="52" rx="6" fill="#172033" stroke="#64748b" stroke-width="1.5"/>
+                <text x="416" y="57" fill="#cbd5e1" font-family="Inter, sans-serif" font-weight="700" font-size="11" text-anchor="middle">Ruído, Calor</text>
+                <text x="416" y="73" fill="#facc15" font-family="Inter, sans-serif" font-weight="700" font-size="11" text-anchor="middle">e EPIs [RN01]</text>
+              </g>
+
+              <g class="bpmn-node" onclick="selectBpmnNode(2, this)">
+                <rect x="176" y="146" width="146" height="56" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2.2"/>
+                <text x="249" y="170" fill="#f8fafc" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle">Validar Limites</text>
+                <text x="249" y="187" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5" text-anchor="middle">[RN01–RN04]</text>
+              </g>
+
+              <g class="bpmn-node" onclick="selectBpmnNode(3, this)">
+                <polygon points="400,146 428,174 400,202 372,174" fill="#422006" stroke="#facc15" stroke-width="2.5"/>
+                <text x="400" y="180" fill="#facc15" font-family="Inter, sans-serif" font-weight="900" font-size="18" text-anchor="middle">✕</text>
+              </g>
+
+              <g class="bpmn-node" onclick="selectBpmnNode(4, this)">
+                <rect x="494" y="146" width="142" height="56" rx="10" fill="#3b0d18" stroke="#f43f5e" stroke-width="2.2"/>
+                <text x="565" y="170" fill="#ffe4e6" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle">Gerar Alerta</text>
+                <text x="565" y="187" fill="#fda4af" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5" text-anchor="middle">[RN05–RN06]</text>
+              </g>
+
+              <g class="bpmn-node" onclick="selectBpmnNode(5, this)">
+                <rect x="494" y="34" width="160" height="56" rx="10" fill="#1e293b" stroke="#f43f5e" stroke-width="2.2"/>
+                <text x="574" y="58" fill="#f8fafc" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle">Acionar Ação</text>
+                <text x="574" y="75" fill="#fda4af" font-family="Inter, sans-serif" font-weight="700" font-size="11.5" text-anchor="middle">Imediata</text>
+              </g>
+
+              <g class="bpmn-node" onclick="selectBpmnNode(6, this)">
+                <rect x="590" y="256" width="240" height="54" rx="10" fill="#1e293b" stroke="#facc15" stroke-width="2.2"/>
+                <text x="710" y="279" fill="#fef08a" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle">Aplicar Pausa Térmica</text>
+                <text x="710" y="296" fill="#f8fafc" font-family="Inter, sans-serif" font-weight="700" font-size="11.5" text-anchor="middle">ou Reforço de EPI</text>
+              </g>
+
+              <g class="bpmn-node" onclick="selectBpmnNode(7, this)">
+                <rect x="705" y="34" width="160" height="56" rx="10" fill="#1e293b" stroke="#22c55e" stroke-width="2.2"/>
+                <text x="785" y="58" fill="#f8fafc" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle">Confirmar</text>
+                <text x="785" y="75" fill="#86efac" font-family="Inter, sans-serif" font-weight="700" font-size="11.5" text-anchor="middle">Regularização</text>
+              </g>
+
+              <g class="bpmn-node" onclick="selectBpmnNode(8, this)">
+                <rect x="818" y="146" width="144" height="56" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2.2"/>
+                <text x="890" y="170" fill="#f8fafc" font-family="Inter, sans-serif" font-weight="800" font-size="12" text-anchor="middle">Salvar Histórico</text>
+                <text x="890" y="187" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-weight="700" font-size="10.5" text-anchor="middle">[RN-07 / Resumo]</text>
+              </g>
+
+              <g class="bpmn-node" onclick="selectBpmnNode(9, this)">
+                <circle cx="1016" cy="174" r="18" fill="#4c0519" stroke="#f43f5e" stroke-width="4"/>
+                <text x="1016" y="208" fill="#cbd5e1" font-family="Inter, sans-serif" font-weight="700" font-size="11" text-anchor="middle">Fim</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Interactive BPMN Step Explanation Card -->
+          <div class="bpmn-inspector stagger-item" style="--stagger-idx: 3;" id="bpmnInspector"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 4: ETAPA 02 (PARTE 2) — REGRAS CONSOLIDADAS & ESCOPO
+      ========================================================= -->
+      <section class="slide" data-slide="3" data-theme="bs" data-speaker="AGORA FALANDO: Bernado & Shevichenco (Regras RN-01 a RN-05)">
+        <div class="slide-inner">
+          <div class="slide-top-bar stagger-item" style="--stagger-idx: 0;">
+            <div>
+              <div class="slide-kicker">Etapa 02 (Parte 2) • Especificação Lógica para Linguagem C</div>
+              <h2 class="slide-title">Regras de Negócio Consolidadas &amp; Decisões de Escopo</h2>
+            </div>
+            <div class="speaker-badge-card">
+              <div class="avatar-group" id="badgeAvatarBS2"></div>
+              <div>
+                <span class="speaker-badge-role">Engenharia de Regras de Negócio</span>
+                <span class="speaker-badge-name">BERNADO e SHEVICHENCO</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5 Interactive Glowing Business Rule Cards -->
+          <div class="rn-cards-grid stagger-item" style="--stagger-idx: 1;">
+            <div class="glass-panel rn-card tilt-card">
+              <div>
+                <span class="rn-badge">RN-01</span>
+                <div style="font-weight:800;font-size:0.94rem;margin:6px 0 4px;">Validação na Entrada</div>
+                <p style="font-size:0.8rem;color:var(--text-secondary);line-height:1.42;">
+                  Exige Setor (1–4), Ruído (dB), Temp (°C), Total de Trabalhadores e Trab. c/ EPI (<code>0 &lt;= EPI &lt;= Total</code>), bloqueando dados inválidos.
+                </p>
+              </div>
+              <span class="status-chip" style="background:rgba(56,189,248,0.14);color:#7dd3fc;border:1px solid rgba(56,189,248,0.35);">BLOQUEIO DE ERRO</span>
+            </div>
+
+            <div class="glass-panel rn-card tilt-card">
+              <div>
+                <span class="rn-badge">RN-02</span>
+                <div style="font-weight:800;font-size:0.94rem;margin:6px 0 4px;">Interdição Imediata</div>
+                <p style="font-size:0.8rem;color:var(--text-secondary);line-height:1.42;">
+                  <code>Ruído &gt; 100 dB</code> <strong>OU</strong> <code>Temp &gt; 40 °C</code> → paralisação imediata. Prevalece mesmo com 100% de EPI.
+                </p>
+              </div>
+              <span class="status-chip st-danger">INTERDITADO</span>
+            </div>
+
+            <div class="glass-panel rn-card tilt-card">
+              <div>
+                <span class="rn-badge">RN-03</span>
+                <div style="font-weight:800;font-size:0.94rem;margin:6px 0 4px;">Alerta Operacional</div>
+                <p style="font-size:0.8rem;color:var(--text-secondary);line-height:1.42;">
+                  <code>Ruído &gt; 85 dB</code> (protetor auricular) <strong>OU</strong> <code>Temp &gt; 32 °C</code> (pausa térmica e hidratação).
+                </p>
+              </div>
+              <span class="status-chip st-warn">STATUS: ALERTA</span>
+            </div>
+
+            <div class="glass-panel rn-card tilt-card">
+              <div>
+                <span class="rn-badge">RN-04</span>
+                <div style="font-weight:800;font-size:0.94rem;margin:6px 0 4px;">Conformidade de EPI</div>
+                <p style="font-size:0.8rem;color:var(--text-secondary);line-height:1.42;">
+                  Calcula <code>(EPI / Total) * 100</code>. Se adesão <code>&lt; 80%</code> → exige EPI completo antes de continuar.
+                </p>
+              </div>
+              <span class="status-chip st-danger">NÃO CONF. GRAVE</span>
+            </div>
+
+            <div class="glass-panel rn-card tilt-card">
+              <div>
+                <span class="rn-badge">RN-05</span>
+                <div style="font-weight:800;font-size:0.94rem;margin:6px 0 4px;">Resumo &amp; Auditoria</div>
+                <p style="font-size:0.8rem;color:var(--text-secondary);line-height:1.42;">
+                  Dentro dos limites: libera o setor e consolida média geral de adesão aos EPIs + total de setores críticos.
+                </p>
+              </div>
+              <span class="status-chip st-ok">STATUS: LIBERADO</span>
+            </div>
+          </div>
+
+          <!-- Scope Comparison + 5 Pending Validation Items with SESMT -->
+          <div class="grid-3 stagger-item" style="--stagger-idx: 2;">
+            <div class="glass-panel tilt-card" style="border-top:3px solid #22c55e;">
+              <div class="panel-title" style="color:#4ade80;font-size:0.95rem;">✅ Ideias Usadas (Escopo C)</div>
+              <ul class="impact-list" style="gap:7px;">
+                <li><span>▸</span><div><strong>Terminal C Determinístico:</strong> Resposta instantânea no posto de trabalho sem depender de internet.</div></li>
+                <li><span>▸</span><div><strong>Validação Estrita de Entrada:</strong> Bloqueio preventivo de valores inconsistentes e hierarquia clara de severidade.</div></li>
+                <li><span>▸</span><div><strong>Consolidação Diária Automática:</strong> Média de EPIs e contador de críticos calculados na hora.</div></li>
+              </ul>
+            </div>
+
+            <div class="glass-panel tilt-card" style="border-top:3px solid #f43f5e;">
+              <div class="panel-title" style="color:#fda4af;font-size:0.95rem;">🚫 Ideias Descartadas (V1)</div>
+              <ul class="impact-list" style="gap:7px;">
+                <li><span>✕</span><div><strong>Dashboard Web &amp; Gráficos Nativos:</strong> Descartado pela limitação nativa do console puro em C.</div></li>
+                <li><span>✕</span><div><strong>Sensores IoT em Tempo Real:</strong> Fora do escopo inicial para evitar dependência de hardware externo.</div></li>
+                <li><span>✕</span><div><strong>Push Mobile Automático:</strong> Substituído por alerta visual direto para ação presencial do técnico.</div></li>
+              </ul>
+            </div>
+
+            <div class="glass-panel tilt-card" style="border-top:3px solid #facc15;">
+              <div class="panel-title" style="color:#fde047;font-size:0.95rem;">📋 5 Itens Pendentes c/ SESMT</div>
+              <ul class="impact-list" style="gap:6px;font-size:0.8rem;">
+                <li><span>1.</span><div>Calibrar limites específicos de dB e °C por setor.</div></li>
+                <li><span>2.</span><div>Definir duração padrão das pausas térmicas.</div></li>
+                <li><span>3.</span><div>Formalizar checklist oficial de EPIs por função.</div></li>
+                <li><span>4.</span><div>Estabelecer SLA de resposta da supervisão fabril.</div></li>
+                <li><span>5.</span><div>Validar modelo de exportação histórica (CSV).</div></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 5: ETAPA 03 (PARTE 1) — DIEGO (EVOLUÇÃO DO CÓDIGO EM C)
+      ========================================================= -->
+      <section class="slide" data-slide="4" data-theme="diego" data-speaker="AGORA FALANDO: Diego (Código-Fonte em C)">
+        <div class="slide-inner">
+          <div class="slide-top-bar stagger-item" style="--stagger-idx: 0;">
+            <div>
+              <div class="slide-kicker">Etapa 03 (Parte 1) • Desenvolvimento em Linguagem C</div>
+              <h2 class="slide-title">Evolução das 3 Versões do Código com Auxílio de I.A.</h2>
+            </div>
+            <div class="speaker-badge-card">
+              <div class="avatar-group" id="badgeAvatarDiego1"></div>
+              <div>
+                <span class="speaker-badge-role">Desenvolvimento em Linguagem C</span>
+                <span class="speaker-badge-name">DIEGO</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2 stagger-item" style="--stagger-idx: 1; grid-template-columns: 1.38fr 0.82fr; align-items: start;">
+            <!-- Left: Syntax-Highlighted C Code Viewer -->
+            <div class="glass-panel" style="padding:14px 16px;">
+              <div class="code-tabs-bar">
+                <div class="code-tabs">
+                  <button class="code-tab" onclick="selectCodeVersion(0, this)">Versão 1 (Inicial)</button>
+                  <button class="code-tab" onclick="selectCodeVersion(1, this)">Versão 2 (1ª Correção I.A.)</button>
+                  <button class="code-tab active" onclick="selectCodeVersion(2, this)">✅ Versão 3 (Final Blindada)</button>
+                </div>
+                <button class="btn-hud" onclick="copyCurrentCCode()" style="border-color:var(--emerald);color:#86efac;">
+                  📋 Copiar Código C
+                </button>
+              </div>
+              <pre class="code-viewer-box" id="cCodeViewer"></pre>
+            </div>
+
+            <!-- Right: Evolution & AI Fix Highlights -->
+            <div class="glass-panel tilt-card" id="cVersionNotes" style="display:flex;flex-direction:column;gap:10px;">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 6: ETAPA 03 (PARTE 2) — SIMULADOR AO VIVO DO TERMINAL C
+      ========================================================= -->
+      <section class="slide" data-slide="5" data-theme="diego" data-speaker="AGORA FALANDO: Diego (Simulador Terminal C Ao Vivo)">
+        <div class="slide-inner">
+          <div class="slide-top-bar stagger-item" style="--stagger-idx: 0;">
+            <div>
+              <div class="slide-kicker">Etapa 03 (Parte 2) • Demonstração Prática em Tempo Real</div>
+              <h2 class="slide-title">Simulador Interativo ao Vivo do Terminal APInverso</h2>
+            </div>
+            <div class="speaker-badge-card">
+              <div class="avatar-group" id="badgeAvatarDiego2"></div>
+              <div>
+                <span class="speaker-badge-role">Código Final em C (V3)</span>
+                <span class="speaker-badge-name">DIEGO</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-layout stagger-item" style="--stagger-idx: 1;">
+            <!-- Left: Controls + Presets + Real-Time Graphical Gauges -->
+            <div class="glass-panel">
+              <div class="panel-title">🎛️ Entradas da Ronda de Segurança</div>
+
+              <div class="preset-row">
+                <button class="preset-btn" onclick="applySimPreset(1, 78, 28, 10, 10)">✅ Setor Liberado</button>
+                <button class="preset-btn" onclick="applySimPreset(2, 91, 35, 10, 9)">⚠️ Alerta Ruído/Calor</button>
+                <button class="preset-btn" onclick="applySimPreset(3, 80, 29, 10, 6)">🟠 Falha EPI &lt; 80%</button>
+                <button class="preset-btn" onclick="applySimPreset(4, 106, 43, 12, 12)">🚨 Interdição Grave</button>
+              </div>
+
+              <div class="sim-form-grid">
+                <div class="sim-field full">
+                  <label for="simSetor">Código do Setor (1 a 4)</label>
+                  <select id="simSetor">
+                    <option value="1">1 - Soldagem</option>
+                    <option value="2">2 - Corte Térmico</option>
+                    <option value="3">3 - Pintura Industrial</option>
+                    <option value="4">4 - Fundição</option>
+                  </select>
+                </div>
+
+                <div class="sim-field">
+                  <label for="simRuido">Ruído (dB)</label>
+                  <input type="number" step="0.1" id="simRuido" value="78" oninput="updateLiveSimGauges()" />
+                </div>
+
+                <div class="sim-field">
+                  <label for="simTemp">Temperatura (°C)</label>
+                  <input type="number" step="0.1" id="simTemp" value="28" oninput="updateLiveSimGauges()" />
+                </div>
+
+                <div class="sim-field">
+                  <label for="simTrab">Total de Trabalhadores</label>
+                  <input type="number" id="simTrab" value="10" oninput="updateLiveSimGauges()" />
+                </div>
+
+                <div class="sim-field">
+                  <label for="simEpi">Trabalhadores c/ EPI Completo</label>
+                  <input type="number" id="simEpi" value="10" oninput="updateLiveSimGauges()" />
+                </div>
+              </div>
+
+              <!-- Real-Time Animated Telemetry Gauges -->
+              <div class="live-telemetry-strip" id="liveTelemetryStrip">
+                <!-- Populated dynamically -->
+              </div>
+
+              <div class="sim-actions">
+                <button class="btn-cta-glow" style="background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 0 20px rgba(34,197,94,0.4);padding:10px 16px;font-size:0.86rem;flex:1;justify-content:center;" onclick="runSimInspection()">
+                  ▶ Executar Inspeção
+                </button>
+                <button class="btn-hud" style="background:rgba(250,204,21,0.16);border-color:var(--amber);color:var(--amber);padding:10px 13px;" onclick="finishSimDay()">
+                  📊 Encerrar Dia (Resumo)
+                </button>
+                <button class="btn-hud" style="padding:10px 11px;" onclick="resetSimTerminal()" title="Limpar console">
+                  ↺ Limpar
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Authentic C Console Emulator -->
+            <div class="terminal-window">
+              <div class="terminal-titlebar">
+                <div class="term-dots">
+                  <span style="background:#ef4444;"></span>
+                  <span style="background:#f59e0b;"></span>
+                  <span style="background:#22c55e;"></span>
+                </div>
+                <span style="font-family:var(--font-mono);font-size:0.75rem;color:#94a3b8;font-weight:700;">
+                  gcc apinverso_sesmt.c -o apinverso &amp;&amp; ./apinverso
+                </span>
+                <span id="simStatsPill" style="font-family:var(--font-mono);font-size:0.72rem;color:#4ade80;font-weight:700;">
+                  Rodadas: 0 | Críticos: 0
+                </span>
+              </div>
+              <div class="term-output" id="terminalOutput"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 7: ETAPA 04 — QUADRO KANBAN INTERATIVO COMPLETO
+      ========================================================= -->
+      <section class="slide" data-slide="6" data-theme="grupo4" data-speaker="AGORA FALANDO: Grupo 4 (Quadro Kanban Interativo)">
+        <div class="slide-inner" style="gap:11px;">
+          <div class="slide-top-bar stagger-item" style="--stagger-idx: 0; padding-bottom:8px;">
+            <div>
+              <div class="slide-kicker">Etapa 04 • Gestão Ágil &amp; Rastreabilidade Visual</div>
+              <h2 class="slide-title" style="font-size:1.52rem;">Quadro Kanban Interativo — Demanda Industrial 15</h2>
+            </div>
+            <div class="speaker-badge-card">
+              <div class="avatar-group" id="badgeAvatarG4"></div>
+              <div>
+                <span class="speaker-badge-role">Coordenação Coletiva</span>
+                <span class="speaker-badge-name">GRUPO 4</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kanban Filter, Progress, Add & Reset Controls -->
+          <div class="kanban-controls-bar stagger-item" style="--stagger-idx: 1;">
+            <div class="kb-filters">
+              <span style="font-size:0.71rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;margin-right:3px;">Filtrar:</span>
+              <button class="kb-chip active" data-kbfilter="all" onclick="setKbFilter('all', this)">👥 Todos</button>
+              <button class="kb-chip" data-kbfilter="adhonay" onclick="setKbFilter('adhonay', this)">🟡 Adhonay</button>
+              <button class="kb-chip" data-kbfilter="bernado_shevichenco" onclick="setKbFilter('bernado_shevichenco', this)">🔵 Bernado &amp; Shevichenco</button>
+              <button class="kb-chip" data-kbfilter="diego" onclick="setKbFilter('diego', this)">🟢 Diego</button>
+              <button class="kb-chip" data-kbfilter="grupo4" onclick="setKbFilter('grupo4', this)">🔴 Grupo 4</button>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="kb-progress-wrap">
+                <span>Progresso:</span>
+                <div class="kb-progress-track">
+                  <div class="kb-progress-fill" id="kbProgressFill"></div>
+                </div>
+                <span id="kbProgressText" style="color:var(--emerald);">0%</span>
+              </div>
+              <button class="btn-hud" style="background:var(--rose);color:#fff;border:none;font-weight:800;" onclick="openKbAddModal()">
+                + Novo Post-it
+              </button>
+              <button class="btn-hud" onclick="resetKanbanBoard()" title="Restaurar quadro original">
+                ↺ Resetar
+              </button>
+            </div>
+          </div>
+
+          <!-- 4-Column Interactive Whiteboard -->
+          <div class="kanban-whiteboard stagger-item" style="--stagger-idx: 2;" id="kanbanWhiteboard">
+            <!-- Columns rendered dynamically by JS -->
+          </div>
+
+          <!-- Whiteboard Markers & Eraser Tray -->
+          <div class="kb-tray">
+            <div class="kb-markers">
+              <div class="kb-eraser" title="Apagador do quadro"></div>
+              <div class="kb-marker m1" title="Marcador Azul"></div>
+              <div class="kb-marker m2" title="Marcador Vermelho"></div>
+              <div class="kb-marker m3" title="Marcador Verde"></div>
+              <div class="kb-marker m4" title="Marcador Preto"></div>
+            </div>
+            <span>💡 Clique em qualquer post-it para ver detalhes/mudar status ou arraste entre colunas.</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SLIDE 8: DOCUMENTAÇÃO DE USO DE I.A. & ENCERRAMENTO
+      ========================================================= -->
+      <section class="slide" data-slide="7" data-theme="grupo4" data-speaker="AGORA FALANDO: Grupo 4 (Transparência I.A. & Encerramento)">
+        <div class="slide-inner">
+          <div class="slide-top-bar stagger-item" style="--stagger-idx: 0;">
+            <div>
+              <div class="slide-kicker">Conclusão • Governança &amp; Transparência</div>
+              <h2 class="slide-title">Documentação de Uso de I.A. &amp; Encerramento APInverso</h2>
+            </div>
+            <div class="speaker-badge-card">
+              <div class="avatar-group" id="badgeAvatarG4End"></div>
+              <div>
+                <span class="speaker-badge-role">Entrega Final • Grupo 4</span>
+                <span class="speaker-badge-name">APInverso • SESMT</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2 stagger-item" style="--stagger-idx: 1; grid-template-columns: 1.25fr 0.85fr;">
+            <!-- Left: Human vs AI Responsibility Matrix -->
+            <div class="glass-panel tilt-card">
+              <div class="panel-title" style="color:#fda4af;">
+                🤖 Matriz de Responsabilidade: Equipe Humana vs. Inteligência Artificial
+              </div>
+              <table class="matrix-table">
+                <thead>
+                  <tr>
+                    <th style="width:24%;">Frente</th>
+                    <th style="width:38%;">Autonomia Humana (Grupo 4)</th>
+                    <th style="width:38%;">Apoio da I.A. (Revisado pelo Grupo)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong style="color:#fde047;">Campo &amp; Regras</strong></td>
+                    <td>Visita à fábrica (Adhonay), fluxo BPMN 2.0 e definição dos limites NR-06/NR-15 (Bernado &amp; Shevichenco).</td>
+                    <td>Síntese textual e estruturação dos relatórios técnicos em PDF.</td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color:#86efac;">Código em C</strong></td>
+                    <td>Arquitetura lógica, variáveis, condicionais e validação funcional (Diego — V1).</td>
+                    <td>Depuração do <code>while (resp == 1)</code>, tipagem <code>float</code> (V2) e blindagem <code>limpar_buffer()</code> (V3).</td>
+                  </tr>
+                  <tr>
+                    <td><strong style="color:#7dd3fc;">Interfaces HTML</strong></td>
+                    <td>Definição de etapas, roteiro oral e validação visual de cada entregável.</td>
+                    <td>Construção do Quadro Kanban Interativo e desta Apresentação Cyber-HUD.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Right: Final Closing & Next Steps -->
+            <div class="glass-panel tilt-card" style="border-left:4px solid var(--rose);display:flex;flex-direction:column;justify-content:space-between;">
+              <div>
+                <div class="panel-title" style="color:#fda4af;">🚀 Impacto Entregue &amp; Próximos Passos</div>
+                <ul class="impact-list" style="gap:8px;">
+                  <li><span>⚡</span><div><strong>Zero Latência:</strong> Substituição dos blocos de papel semanais por diagnóstico instantâneo no posto de trabalho.</div></li>
+                  <li><span>🛡️</span><div><strong>Proteção Ativa:</strong> Bloqueio imediato acima de 100 dB / 40 °C e exigência de EPI completo (&lt;80%).</div></li>
+                  <li><span>💾</span><div><strong>Evolução V4.0:</strong> Homologação dos limites com o SESMT e gravação automática em <code>log_rondas_sesmt.csv</code>.</div></li>
+                </ul>
+              </div>
+
+              <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border-glass);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <span style="font-family:var(--font-mono);font-size:0.76rem;color:var(--text-muted);">
+                  Demanda 15 • Grupo 4 • Obrigado!
+                </span>
+                <button class="btn-cta-glow" style="background:linear-gradient(135deg,#f43f5e,#e11d48);color:#fff;box-shadow:0 0 20px rgba(244,63,94,0.45);padding:9px 18px;font-size:0.86rem;" onclick="goToSlide(0)">
+                  ↺ Voltar ao Início
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <footer class="deck-footer">
+      <button class="nav-btn nav-btn-prev" id="btnPrevSlide" onclick="prevSlide()" disabled>
+        ← Anterior
+      </button>
+
+      <div class="slide-tabs-strip" id="slideTabsStrip">
+        <button class="slide-tab-dot active" onclick="goToSlide(0)">1. Capa</button>
+        <button class="slide-tab-dot" onclick="goToSlide(1)">2. Adhonay (Campo)</button>
+        <button class="slide-tab-dot" onclick="goToSlide(2)">3. BPMN 2.0</button>
+        <button class="slide-tab-dot" onclick="goToSlide(3)">4. Regras (RN-01–05)</button>
+        <button class="slide-tab-dot" onclick="goToSlide(4)">5. Diego (Código C)</button>
+        <button class="slide-tab-dot" onclick="goToSlide(5)">6. Simulador Ao Vivo</button>
+        <button class="slide-tab-dot" onclick="goToSlide(6)">7. Kanban Grupo 4</button>
+        <button class="slide-tab-dot" onclick="goToSlide(7)">8. I.A. &amp; Encerramento</button>
+      </div>
+
+      <button class="nav-btn nav-btn-next" id="btnNextSlide" onclick="nextSlide()">
+        Próximo →
+      </button>
+    </footer>
+  </div>
+
+  <!-- ================= KANBAN DETAIL MODAL ================= -->
+  <div class="modal-backdrop" id="kbDetailModal" onclick="closeBackdrop(event, 'kbDetailModal')">
+    <div class="modal-box">
+      <div class="modal-head t1" id="kbModalHead">
+        <div>
+          <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;opacity:0.8;" id="kbModalCol">ETAPA</div>
+          <h3 style="font-size:1.15rem;font-weight:900;margin-top:2px;" id="kbModalTitle">Título</h3>
+          <div style="font-size:0.8rem;font-weight:700;margin-top:3px;" id="kbModalResp">Responsável</div>
+        </div>
+        <button class="modal-close-btn" onclick="closeModalById('kbDetailModal')">✕</button>
+      </div>
+      <div class="modal-body-content">
+        <h4>Resumo da Atividade</h4>
+        <div class="modal-desc-box" id="kbModalDesc"></div>
+
+        <h4>Entregáveis &amp; Pontos-Chave</h4>
+        <ul class="modal-list" id="kbModalBullets"></ul>
+
+        <h4>Alterar Status do Post-it</h4>
+        <div class="st-btn-group" id="kbStatusBtns">
+          <button class="st-select-btn" data-st="todo" onclick="changeKbCardStatus('todo')">⏳ A Fazer</button>
+          <button class="st-select-btn" data-st="doing" onclick="changeKbCardStatus('doing')">⚡ Em Andamento</button>
+          <button class="st-select-btn" data-st="done" onclick="changeKbCardStatus('done')">✅ Concluído</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="st-select-btn" style="background:#fee2e2;color:#b91c1c;border-color:#fecaca;" onclick="removeKbCard()">
+          🗑 Excluir Post-it
+        </button>
+        <button class="st-select-btn" style="background:#0f172a;color:#fff;border-color:#0f172a;" onclick="closeModalById('kbDetailModal')">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= KANBAN ADD POST-IT MODAL ================= -->
+  <div class="modal-backdrop" id="kbAddModal" onclick="closeBackdrop(event, 'kbAddModal')">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-head tdark">
+        <div>
+          <h3 style="font-size:1.1rem;font-weight:800;">📌 Adicionar Novo Post-it</h3>
+          <p style="font-size:0.78rem;color:#94a3b8;margin-top:2px;">Crie uma tarefa ao vivo no quadro Kanban</p>
+        </div>
+        <button class="modal-close-btn" onclick="closeModalById('kbAddModal')">✕</button>
+      </div>
+      <div class="modal-body-content">
+        <div class="m-input-group">
+          <label for="kbNewCol">Coluna de Destino</label>
+          <select id="kbNewCol">
+            <option value="col1">1. Análise do Problema (Adhonay)</option>
+            <option value="col2">2. Regra de Negócios (Bernado e Shevichenco)</option>
+            <option value="col3">3. Código do Programa (Diego)</option>
+            <option value="col4">4. Finalização do Projeto (Grupo 4)</option>
+          </select>
+        </div>
+        <div class="m-input-group">
+          <label for="kbNewTitle">Título do Post-it</label>
+          <input type="text" id="kbNewTitle" placeholder="Ex: Exportar log CSV das rondas" />
+          <div class="inline-error" id="kbTitleError">Por favor, preencha o título do post-it.</div>
+        </div>
+        <div class="m-input-group">
+          <label for="kbNewTag">Etiqueta / Tag</label>
+          <input type="text" id="kbNewTag" value="Tarefa Ao Vivo" />
+        </div>
+        <div class="m-input-group">
+          <label for="kbNewDesc">Descrição</label>
+          <textarea id="kbNewDesc" rows="3" placeholder="Detalhes da atividade..."></textarea>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="st-select-btn" onclick="closeModalById('kbAddModal')">Cancelar</button>
+        <button class="st-select-btn" style="background:#16a34a;color:#fff;border-color:#15803d;" onclick="saveNewKbCard()">
+          Salvar Post-it
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div class="toast-banner" id="toastBanner"></div>
+
+  <script>
+    /* =========================================================================
+       1. HIGH-DEFINITION CUSTOM SVG AVATARS (ADHONAY, BERNADO, SHEVICHENCO, DIEGO)
+    ========================================================================= */
+    const AVATARS = {
+      adhonay: `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Avatar Adhonay">
+          <circle cx="50" cy="50" r="50" fill="#eab308"/>
+          <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+          <path d="M22 96 C24 76, 76 76, 78 96 Z" fill="#18181b"/>
+          <rect x="43" y="64" width="14" height="16" rx="6" fill="#eab696"/>
+          <path d="M32 42 C32 25, 68 25, 68 42 C68 60, 59 69, 50 69 C41 69, 32 60, 32 42 Z" fill="#f1c2a3"/>
+          <path d="M29 44 C27 24, 42 15, 54 17 C67 18, 74 28, 71 44 C68 35, 62 31, 53 33 C47 35, 44 40, 39 39 C34 38, 31 40, 29 44 Z" fill="#1e1b18"/>
+          <path d="M44 24 C48 33, 52 37, 56 38" stroke="#09090b" stroke-width="2" fill="none"/>
+          <rect x="34" y="42" width="13" height="9" rx="2.5" fill="rgba(255,255,255,0.28)" stroke="#18181b" stroke-width="2.2"/>
+          <rect x="53" y="42" width="13" height="9" rx="2.5" fill="rgba(255,255,255,0.28)" stroke="#18181b" stroke-width="2.2"/>
+          <line x1="47" y1="45" x2="53" y2="45" stroke="#18181b" stroke-width="2.2"/>
+          <circle cx="40.5" cy="46.5" r="1.7" fill="#18181b"/>
+          <circle cx="59.5" cy="46.5" r="1.7" fill="#18181b"/>
+          <path d="M45 58 Q50 61 55 58" stroke="#9a5b4a" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>`,
+      bernado: `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Avatar Bernado">
+          <circle cx="50" cy="50" r="50" fill="#0284c7"/>
+          <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+          <path d="M18 96 C22 74, 78 74, 82 96 Z" fill="#0f172a"/>
+          <polygon points="42,74 58,74 50,94" fill="#1e293b"/>
+          <rect x="43" y="64" width="14" height="15" rx="6" fill="#dfb08c"/>
+          <path d="M32 42 C32 24, 68 24, 68 42 C68 60, 59 69, 50 69 C41 69, 32 60, 32 42 Z" fill="#e8bc9a"/>
+          <path d="M31 38 C30 20, 46 13, 60 16 C69 19, 71 29, 69 38 C66 29, 57 25, 46 26 C38 27, 34 32, 31 38 Z" fill="#271c15"/>
+          <rect x="33" y="40" width="15" height="10" rx="3" fill="#09090b" stroke="#334155" stroke-width="1.5"/>
+          <rect x="52" y="40" width="15" height="10" rx="3" fill="#09090b" stroke="#334155" stroke-width="1.5"/>
+          <line x1="48" y1="43" x2="52" y2="43" stroke="#09090b" stroke-width="2.5"/>
+          <line x1="36" y1="42" x2="41" y2="47" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+          <line x1="55" y1="42" x2="60" y2="47" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+          <path d="M43 56 Q50 54 57 56" stroke="#3b2a20" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M45 63 Q50 67 55 63" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>`,
+      shevichenco: `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Avatar Shevichenco">
+          <circle cx="50" cy="50" r="50" fill="#0284c7"/>
+          <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+          <path d="M20 96 C24 75, 76 75, 80 96 Z" fill="#18181b"/>
+          <polygon points="38,75 62,75 50,92" fill="#991b1b"/>
+          <polyline points="38,75 50,92 62,75" fill="none" stroke="#facc15" stroke-width="2.5"/>
+          <rect x="43" y="64" width="14" height="15" rx="6" fill="#c98e67"/>
+          <path d="M33 44 C33 27, 67 27, 67 44 C67 61, 58 69, 50 69 C42 69, 33 61, 33 44 Z" fill="#d69c74"/>
+          <g fill="#171412">
+            <circle cx="33" cy="34" r="9"/><circle cx="39" cy="24" r="10"/><circle cx="50" cy="21" r="11"/>
+            <circle cx="61" cy="24" r="10"/><circle cx="67" cy="34" r="9"/><circle cx="44" cy="31" r="8"/>
+            <circle cx="56" cy="31" r="8"/><circle cx="31" cy="42" r="6"/><circle cx="69" cy="42" r="6"/>
+          </g>
+          <path d="M37 42 Q41 40 45 42" stroke="#171412" stroke-width="2" fill="none"/>
+          <path d="M55 42 Q59 40 63 42" stroke="#171412" stroke-width="2" fill="none"/>
+          <circle cx="41" cy="46" r="2" fill="#171412"/>
+          <circle cx="59" cy="46" r="2" fill="#171412"/>
+          <path d="M44 58 Q50 60 56 58" stroke="#854d38" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        </svg>`,
+      diego: `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-label="Avatar Diego">
+          <circle cx="50" cy="50" r="50" fill="#16a34a"/>
+          <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>
+          <path d="M18 96 C22 74, 78 74, 82 96 Z" fill="#27272a"/>
+          <path d="M40 75 Q50 83 60 75" stroke="#3f3f46" stroke-width="2.5" fill="none"/>
+          <rect x="43" y="64" width="14" height="15" rx="6" fill="#d8a27c"/>
+          <circle cx="31" cy="53" r="3.5" fill="none" stroke="#f8fafc" stroke-width="2.2"/>
+          <path d="M32 43 C32 25, 68 25, 68 43 C68 61, 59 70, 50 70 C41 70, 32 61, 32 43 Z" fill="#e2ae88"/>
+          <g fill="#8c6239">
+            <circle cx="34" cy="33" r="8"/><circle cx="41" cy="24" r="9"/><circle cx="50" cy="22" r="10"/>
+            <circle cx="59" cy="24" r="9"/><circle cx="66" cy="33" r="8"/><circle cx="45" cy="29" r="7"/>
+            <circle cx="55" cy="29" r="7"/>
+          </g>
+          <g fill="#a67c52">
+            <circle cx="43" cy="23" r="4"/><circle cx="53" cy="21" r="4.5"/><circle cx="61" cy="26" r="4"/>
+          </g>
+          <path d="M37 42 Q41 40 45 42" stroke="#5c4028" stroke-width="2" fill="none"/>
+          <path d="M55 42 Q59 40 63 42" stroke="#5c4028" stroke-width="2" fill="none"/>
+          <circle cx="41" cy="46" r="2" fill="#27201c"/>
+          <circle cx="59" cy="46" r="2" fill="#27201c"/>
+          <path d="M44 56 Q50 54.5 56 56" stroke="#6e4e34" stroke-width="1.6" fill="none"/>
+          <path d="M44 64 Q50 68 56 64" stroke="#5c4028" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </svg>`
+    };
+
+    function injectAvatars() {
+      document.getElementById("coverAvatarAdhonay").innerHTML = AVATARS.adhonay;
+      document.getElementById("coverAvatarBS").innerHTML = AVATARS.bernado + AVATARS.shevichenco;
+      document.getElementById("coverAvatarDiego").innerHTML = AVATARS.diego;
+      document.getElementById("coverAvatarG4").innerHTML = AVATARS.adhonay + AVATARS.bernado + AVATARS.shevichenco + AVATARS.diego;
+
+      document.getElementById("badgeAvatarAdhonay").innerHTML = AVATARS.adhonay;
+      document.getElementById("badgeAvatarBS1").innerHTML = AVATARS.bernado + AVATARS.shevichenco;
+      document.getElementById("badgeAvatarBS2").innerHTML = AVATARS.bernado + AVATARS.shevichenco;
+      document.getElementById("badgeAvatarDiego1").innerHTML = AVATARS.diego;
+      document.getElementById("badgeAvatarDiego2").innerHTML = AVATARS.diego;
+      document.getElementById("badgeAvatarG4").innerHTML = AVATARS.adhonay + AVATARS.bernado + AVATARS.shevichenco + AVATARS.diego;
+      document.getElementById("badgeAvatarG4End").innerHTML = AVATARS.adhonay + AVATARS.bernado + AVATARS.shevichenco + AVATARS.diego;
+    }
+
+    /* =========================================================================
+       2. CYBER PARTICLE NETWORK CANVAS + 3D TILT & SPOTLIGHT INTERACTION
+    ========================================================================= */
+    let particleColorRGB = "56, 189, 248";
+
+    function initParticleCanvas() {
+      const canvas = document.getElementById("cyberParticlesCanvas");
+      const ctx = canvas.getContext("2d");
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const count = Math.min(48, Math.floor((width * height) / 28000));
+      const particles = Array.from({ length: count }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.42,
+        vy: (Math.random() - 0.5) * 0.42,
+        r: Math.random() * 1.8 + 1
+      }));
+
+      function drawParticles() {
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.x < 0 || p.x > width) p.vx *= -1;
+          if (p.y < 0 || p.y > height) p.vy *= -1;
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${particleColorRGB}, 0.55)`;
+          ctx.fill();
+
+          for (let j = i + 1; j < particles.length; j++) {
+            const q = particles[j];
+            const dx = p.x - q.x;
+            const dy = p.y - q.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 135) {
+              ctx.beginPath();
+              ctx.moveTo(p.x, p.y);
+              ctx.lineTo(q.x, q.y);
+              ctx.strokeStyle = `rgba(${particleColorRGB}, ${(1 - dist / 135) * 0.16})`;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(drawParticles);
+      }
+
+      drawParticles();
+    }
+
+    function initTiltAndSpotlight() {
+      document.querySelectorAll(".glass-panel").forEach(card => {
+        card.addEventListener("mousemove", e => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          card.style.setProperty("--mx", `${x}px`);
+          card.style.setProperty("--my", `${y}px`);
+
+          if (card.classList.contains("tilt-card")) {
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = ((y - centerY) / centerY) * -2.8;
+            const rotateY = ((x - centerX) / centerX) * 2.8;
+            card.style.transform = `perspective(900px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-2px)`;
+          }
+        });
+
+        card.addEventListener("mouseleave", () => {
+          if (card.classList.contains("tilt-card")) {
+            card.style.transform = "";
+          }
+        });
+      });
+    }
+
+    /* =========================================================================
+       3. SLIDE NAVIGATION & DYNAMIC SPEAKER AURA ENGINE
+    ========================================================================= */
+    const SPEAKER_THEMES = {
+      cover: {
+        accent: "#38bdf8",
+        glow: "rgba(56, 189, 248, 0.24)",
+        glowSoft: "rgba(244, 63, 94, 0.14)",
+        rgb: "56, 189, 248",
+        avatars: () => AVATARS.adhonay + AVATARS.bernado + AVATARS.shevichenco + AVATARS.diego
+      },
+      adhonay: {
+        accent: "#facc15",
+        glow: "rgba(234, 179, 8, 0.25)",
+        glowSoft: "rgba(250, 204, 21, 0.12)",
+        rgb: "250, 204, 21",
+        avatars: () => AVATARS.adhonay
+      },
+      bs: {
+        accent: "#38bdf8",
+        glow: "rgba(2, 132, 199, 0.28)",
+        glowSoft: "rgba(56, 189, 248, 0.14)",
+        rgb: "56, 189, 248",
+        avatars: () => AVATARS.bernado + AVATARS.shevichenco
+      },
+      diego: {
+        accent: "#22c55e",
+        glow: "rgba(22, 163, 74, 0.28)",
+        glowSoft: "rgba(34, 197, 94, 0.14)",
+        rgb: "34, 197, 94",
+        avatars: () => AVATARS.diego
+      },
+      grupo4: {
+        accent: "#f43f5e",
+        glow: "rgba(225, 29, 72, 0.26)",
+        glowSoft: "rgba(244, 63, 94, 0.14)",
+        rgb: "244, 63, 94",
+        avatars: () => AVATARS.adhonay + AVATARS.bernado + AVATARS.shevichenco + AVATARS.diego
+      }
+    };
+
+    let currentSlideIndex = 0;
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const tabDots = Array.from(document.querySelectorAll(".slide-tab-dot"));
+    const totalSlides = slides.length;
+
+    function goToSlide(index) {
+      if (index < 0 || index >= totalSlides) return;
+
+      slides.forEach((slide, i) => {
+        slide.classList.remove("active", "prev-exit");
+        if (i === index) {
+          slide.classList.add("active");
+          slide.scrollTop = 0;
+        } else if (i < index) {
+          slide.classList.add("prev-exit");
+        }
+      });
+
+      tabDots.forEach((dot, i) => {
+        dot.classList.toggle("active", i === index);
+      });
+
+      currentSlideIndex = index;
+
+      // Apply Dynamic Speaker Theme
+      const activeSlide = slides[index];
+      const themeKey = activeSlide.dataset.theme || "cover";
+      const theme = SPEAKER_THEMES[themeKey] || SPEAKER_THEMES.cover;
+
+      document.documentElement.style.setProperty("--speaker-accent", theme.accent);
+      document.documentElement.style.setProperty("--speaker-glow", theme.glow);
+      document.documentElement.style.setProperty("--speaker-glow-soft", theme.glowSoft);
+      particleColorRGB = theme.rgb;
+
+      // Update Header Progress, Counter & HUD Speaker Pill
+      const pct = ((index + 1) / totalSlides) * 100;
+      document.getElementById("topProgressFill").style.width = `${pct}%`;
+      document.getElementById("slideCounter").textContent = `Slide ${index + 1} de ${totalSlides}`;
+      document.getElementById("headerSpeakerText").textContent = activeSlide.dataset.speaker;
+      document.getElementById("hudMiniAvatar").innerHTML = theme.avatars();
+
+      // Update Prev/Next Buttons
+      document.getElementById("btnPrevSlide").disabled = index === 0;
+      const nextBtn = document.getElementById("btnNextSlide");
+      nextBtn.textContent = index === totalSlides - 1 ? "↺ Início" : "Próximo →";
+    }
+
+    function nextSlide() {
+      if (currentSlideIndex < totalSlides - 1) goToSlide(currentSlideIndex + 1);
+      else goToSlide(0);
+    }
+
+    function prevSlide() {
+      if (currentSlideIndex > 0) goToSlide(currentSlideIndex - 1);
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {
+          showToast("Pressione F11 no navegador para ativar Tela Cheia.");
+        });
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.addEventListener("keydown", e => {
+      const tag = (e.target.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+
+      const modalOpen =
+        document.getElementById("kbDetailModal").classList.contains("open") ||
+        document.getElementById("kbAddModal").classList.contains("open");
+
+      if (e.key === "Escape" && modalOpen) {
+        closeModalById("kbDetailModal");
+        closeModalById("kbAddModal");
+        return;
+      }
+      if (modalOpen) return;
+
+      if (e.key === "ArrowRight" || e.key === " ") {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    /* =========================================================================
+       4. SLIDE 2: INTERACTIVE FACTORY SECTORS WITH ANIMATED TELEMETRY GAUGES
+    ========================================================================= */
+    const FACTORY_SECTORS = [
+      {
+        title: "Setor 1 — Soldagem Pesada",
+        noiseDb: 85,
+        tempC: 30,
+        risk: "Ruído contínuo de esmerilhamento/arco elétrico (até 85 dB) + calor radiante de solda (até 30 °C) e radiação UV.",
+        epis: "Máscara de solda, avental e luvas de raspa, protetor auricular e botina de segurança.",
+        problem: "Sem bloqueio imediato, operadores seguem soldando sob sobrecarga térmica ou sem protetor auricular."
+      },
+      {
+        title: "Setor 2 — Corte Térmico (Oxicorte / Plasma)",
+        noiseDb: 85,
+        tempC: 32,
+        risk: "Ruído elevado de maçaricos/plasma (até 85 dB), calor intenso (até 32 °C) e fumos metálicos.",
+        epis: "Óculos/viseira para corte, luvas térmicas, avental de raspa, protetor auricular e respirador.",
+        problem: "Atraso semanal impedia acionar pausa térmica e revisar ventilação quando o calor passava do limite."
+      },
+      {
+        title: "Setor 3 — Pintura Industrial",
+        noiseDb: 80,
+        tempC: 28,
+        risk: "Exposição a vapores orgânicos/solventes, ruído de compressores (até 80 dB) e controle térmico (até 28 °C).",
+        epis: "Respirador com filtro químico, macacão impermeável, luvas nitrílicas e óculos ampla visão.",
+        problem: "Aplicação realizada sem respirador químico íntegro passava despercebida até o fim da semana."
+      },
+      {
+        title: "Setor 4 — Fundição",
+        noiseDb: 85,
+        tempC: 34,
+        risk: "Calor extremo próximo aos fornos (até 34 °C, interdição > 40 °C), ruído de impacto (até 85 dB) e respingos.",
+        epis: "Vestimenta aluminizada/antichama, protetor facial, luvas térmicas, protetor auricular e botina c/ biqueira.",
+        problem: "Risco crítico de fadiga extrema e acidentes graves sem revezamento e pausa térmica imediata."
+      }
+    ];
+
+    function selectSector(idx, btnEl) {
+      document.querySelectorAll(".sector-btn-card").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+
+      const s = FACTORY_SECTORS[idx];
+      const noisePct = Math.min(100, Math.round((s.noiseDb / 110) * 100));
+      const tempPct = Math.min(100, Math.round((s.tempC / 45) * 100));
+      const tempColor = s.tempC > 32 ? "#facc15" : "#22c55e";
+
+      document.getElementById("sectorDetailDrawer").innerHTML = `
+        <div>
+          <div style="font-family:var(--font-mono);font-size:0.7rem;font-weight:800;color:var(--amber);text-transform:uppercase;">Diagnóstico de Campo • Adhonay</div>
+          <div style="font-size:1rem;font-weight:900;color:#f8fafc;margin-top:2px;">${s.title}</div>
+          <div style="font-size:0.81rem;color:var(--text-secondary);margin-top:4px;line-height:1.42;">${s.risk}</div>
+        </div>
+        <div style="background:rgba(15,23,42,0.8);border:1px solid var(--border-glass);padding:10px 12px;border-radius:10px;">
+          <div class="gauge-block">
+            <div class="gauge-label-row">
+              <span style="color:#cbd5e1;">🔊 Limite Ruído</span>
+              <span style="color:#38bdf8;">Até ${s.noiseDb} dB (Alerta &gt;85)</span>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-fill" style="width:${noisePct}%;background:linear-gradient(90deg,#38bdf8,#facc15);"></div>
+            </div>
+          </div>
+          <div class="gauge-block">
+            <div class="gauge-label-row">
+              <span style="color:#cbd5e1;">🌡️ Limite Calor</span>
+              <span style="color:${tempColor};">Até ${s.tempC} °C (Atenção &gt;32)</span>
+            </div>
+            <div class="gauge-track">
+              <div class="gauge-fill" style="width:${tempPct}%;background:${tempColor};"></div>
+            </div>
+          </div>
+        </div>
+        <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);padding:10px 12px;border-radius:10px;">
+          <div style="font-family:var(--font-mono);font-size:0.7rem;font-weight:800;color:var(--cyan);text-transform:uppercase;">EPIs Obrigatórios (NR-06)</div>
+          <div style="font-size:0.8rem;color:#e2e8f0;margin-top:3px;line-height:1.4;">${s.epis}</div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       5. SLIDE 3: INTERACTIVE BPMN 2.0 INSPECTOR (BERNADO & SHEVICHENCO)
+    ========================================================================= */
+    const BPMN_NODES = [
+      {
+        lane: "Raia: Técnico do SESMT",
+        title: "Evento de Início — Abertura da Ronda Diária",
+        desc: "O técnico do SESMT inicia a vistoria nos setores de Soldagem, Corte Térmico, Pintura Industrial ou Fundição utilizando o APInverso."
+      },
+      {
+        lane: "Raia: Técnico do SESMT • [RN-01]",
+        title: "Tarefa: Registrar Ronda (Ruído, Calor e EPIs)",
+        desc: "Substitui o bloco de notas de papel. O técnico informa o setor (1 a 4), o ruído (dB), a temperatura (°C), total de trabalhadores e quantos usam EPI completo."
+      },
+      {
+        lane: "Raia: Sistema (C) • [RN01–RN04]",
+        title: "Tarefa Automática: Validar Limites Operacionais",
+        desc: "O código em C valida os dados, calcula a adesão percentual aos EPIs e compara ruído e calor com os gatilhos de alerta (85 dB / 32 °C) e interdição (100 dB / 40 °C)."
+      },
+      {
+        lane: "Raia: Sistema (C) • Gateway Exclusivo",
+        title: "Decisão: Condição Normal vs. Desvio / Risco Crítico",
+        desc: "Se todos os indicadores estiverem seguros, o setor é LIBERADO direto para o histórico; se houver desvio, aciona o fluxo corretivo na hora."
+      },
+      {
+        lane: "Raia: Sistema (C) • [RN05–RN06]",
+        title: "Tarefa Automática: Gerar Alerta e Recomendação",
+        desc: "Emite o veredito objetivo na tela (INTERDITADO, Não Conformidade Grave ou ALERTA) com a instrução exata de bloqueio, EPI, protetor auricular ou pausa térmica."
+      },
+      {
+        lane: "Raia: Técnico do SESMT",
+        title: "Tarefa Humana: Acionar Ação Imediata no Posto",
+        desc: "O técnico comunica imediatamente a supervisão e os trabalhadores do setor fabril, eliminando a latência de até 5 dias."
+      },
+      {
+        lane: "Raia: Setor Fabril",
+        title: "Interação Fabril: Aplicar Pausa Térmica ou Reforço de EPI",
+        desc: "A equipe operacional executa a medida preventiva exigida: parada de resfriamento/hidratação, regularização de EPIs ou interdição do posto."
+      },
+      {
+        lane: "Raia: Técnico do SESMT",
+        title: "Tarefa Humana: Confirmar Regularização",
+        desc: "O técnico confirma em campo que a ação preventiva foi cumprida antes de prosseguir para o próximo setor."
+      },
+      {
+        lane: "Raia: Sistema (C) • [RN-07]",
+        title: "Tarefa Automática: Salvar Histórico e Consolidar Resumo",
+        desc: "Acumula adesão média de EPIs, rodadas concluídas e total de setores críticos para exibição no Resumo do Dia."
+      },
+      {
+        lane: "Raia: Sistema (C)",
+        title: "Evento de Fim — Encerramento da Jornada",
+        desc: "Ao digitar 0 (Encerrar), o sistema exibe o Resumo do Dia com a média geral de conformidade dos EPIs e o total de ocorrências críticas."
+      }
+    ];
+
+    function selectBpmnNode(idx, el) {
+      document.querySelectorAll(".bpmn-node").forEach(n => n.classList.remove("selected"));
+      if (el) el.classList.add("selected");
+
+      const item = BPMN_NODES[idx];
+      document.getElementById("bpmnInspector").innerHTML = `
+        <div style="flex:1;min-width:260px;">
+          <div style="font-family:var(--font-mono);font-size:0.73rem;font-weight:800;color:var(--cyan);text-transform:uppercase;">${item.lane}</div>
+          <div style="font-size:1rem;font-weight:800;color:#f8fafc;margin-top:2px;">${item.title}</div>
+          <p style="font-size:0.85rem;color:var(--text-secondary);margin-top:4px;line-height:1.45;">${item.desc}</p>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:0.75rem;font-weight:800;color:var(--amber);background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.35);padding:6px 12px;border-radius:8px;">
+          Nó ${idx + 1} / ${BPMN_NODES.length}
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       6. SLIDE 5: C CODE EVOLUTION + CUSTOM SYNTAX HIGHLIGHTING (DIEGO)
+    ========================================================================= */
+    const C_VERSIONS = [
+      {
+        title: "Versão 1.0 — Código Inicial (Rascunho Autoral)",
+        notes: [
+          { label: "Lógica Central Presente:", text: "Já trazia os 4 setores, limites de ruído (>85 e >100 dB), calor (>32 e >40 °C), cálculo de EPI (<80%) e totalizadores." },
+          { label: "Falha 1 — Ausência do while:", text: "Bloco iniciado apenas com { sem while (resp == 1), fazendo o comando continue quebrar a compilação." },
+          { label: "Falha 2 — Tipagem int:", text: "perc_epi e soma_epi declarados como int em vez de float, truncando casas decimais e conflitando com %.1f." },
+          { label: "Falha 3 — Printf incompleto:", text: "Especificador \"Media de adesao aos EPIs: %.\" incompleto no resumo final." }
+        ],
+        code: `#include <stdio.h>
+
+int main() {
+    int setor;
+    float ruido, temp;
+    int trab, epi;
+    int perc_epi;
+    int soma_epi = 0;
+    int total_rodadas = 0;
+    int criticos = 0;
+    int resp = 1;
+
+    printf("ronda\\n");
+    printf("1 - soldagem\\n");
+    printf("2 - corte\\n");
+    printf("3 - Pintura \\n");
+    printf("4 - Fundicao\\n\\n");
+
+     {
+        printf("Digite o codigo (1 a 4): ");
+        scanf("%d", &setor);
+
+        if (setor < 1 || setor > 4) {
+            printf("Setor invalido! Tente de novo.\\n\\n");
+            continue;
+        }
+
+        printf("Ruido (dB): ");
+        scanf("%f", &ruido);
+
+        printf("Temperatura (C): ");
+        scanf("%f", &temp);
+
+        if (temp < 0) {
+            printf("Temperatura invalida! \\n\\n");
+            continue;
+        }
+
+        printf("Total de trabalhadores no setor: ");
+        scanf("%d", &trab);
+
+        printf("Trabalhadores com EPI completo: ");
+        scanf("%d", &epi);
+
+        if (epi > trab || trab < 0 || epi < 0) {
+            printf("Quantidade de trabalhadores invalida!\\n");
+            continue;
+        }
+
+        if (trab > 0) {
+            perc_epi = (epi * 100.0) / trab;
+        } else {
+            perc_epi = 100.0;
+        }
+
+        printf("\\n--- RESULTADO ---\\n");
+        printf("Adesao ao EPI: %.1f%%\\n", perc_epi);
+
+        // Ruido
+        if (ruido > 100) {
+            printf("Ruido: RISCO GRAVE (> 100 dB)\\n");
+        } else if (ruido > 85) {
+            printf("Ruido: ALERTA (> 85 dB) - Usar protetor auricular\\n");
+        } else {
+            printf("Ruido: Normal\\n");
+        }
+
+        // Temperatura
+        if (temp > 40) {
+            printf("Temperatura: RISCO GRAVE (> 40 C)\\n");
+        } else if (temp > 32) {
+            printf("Temperatura: ATENCAO (> 32 C) - Fazer pausa termica\\n");
+        } else {
+            printf("Temperatura: Normal\\n");
+        }
+
+        // Status e recomendacao
+        if (ruido > 100 || temp > 40) {
+            printf("STATUS: INTERDITADO - INTERDICAO IMEDIATA!\\n");
+            printf("Recomendacao: Paralisar o setor imediatamente!\\n");
+            criticos++;
+        } else if (perc_epi < 80) {
+            printf("STATUS: Nao Conformidade Grave\\n");
+            printf("Recomendacao: Exigir EPI completo antes de continuar.\\n");
+            criticos++;
+        } else if (ruido > 85 || temp > 32) {
+            printf("STATUS: ALERTA\\n");
+            if (ruido > 85) {
+                printf("Recomendacao: Reforcar protecao auditiva.\\n");
+            }
+            if (temp > 32) {
+                printf("Recomendacao: Aplicar pausas e hidratacao.\\n");
+            }
+        } else {
+            printf("STATUS: LIBERADO\\n");
+            printf("Recomendacao: Tudo certo, manter atencao.\\n");
+        }
+
+        soma_epi = soma_epi + perc_epi;
+        total_rodadas++;
+
+        printf("\\nRegistrar outro setor? (1 = Sim, 0 = Nao): ");
+        scanf("%d", &resp);
+        printf("\\n");
+    }
+
+    printf("=== RESUMO DO DIA ===\\n");
+    if (total_rodadas > 0) {
+        printf("Media de adesao aos EPIs: %.", soma_epi / total_rodadas);
+        printf("Setores em situacao critica: %d\\n", criticos);
+    } else {
+        printf("Nenhuma inspecao registrada.\\n");
+    }
+
+    return 0;
+}`
+      },
+      {
+        title: "Versão 2.0 — 1ª Correção com Auxílio de I.A.",
+        notes: [
+          { label: "Correção 1 — Laço while (resp == 1):", text: "Inserido corretamente antes do bloco principal, permitindo múltiplas rondas consecutivas." },
+          { label: "Correção 2 — Precisão float:", text: "perc_epi e soma_epi convertidos para float, garantindo cálculo decimal exato." },
+          { label: "Correção 3 — Printf Final:", text: "Ajustado para \"%.1f%%\\n\", exibindo corretamente a média geral de adesão aos EPIs." },
+          { label: "Padronização CLI:", text: "Cabeçalho === RONDA DE SEGURANCA === e nomes oficiais dos 4 setores." }
+        ],
+        code: `#include <stdio.h>
+
+int main() {
+    int setor;
+    float ruido, temp;
+    int trab, epi;
+    float perc_epi;
+    float soma_epi = 0;
+    int total_rodadas = 0;
+    int criticos = 0;
+    int resp = 1;
+
+    printf("=== RONDA DE SEGURANCA ===\\n");
+    printf("1 - Soldagem\\n");
+    printf("2 - Corte Termico\\n");
+    printf("3 - Pintura Industrial\\n");
+    printf("4 - Fundicao\\n\\n");
+
+    while (resp == 1) {
+        printf("Digite o codigo do setor (1 a 4): ");
+        scanf("%d", &setor);
+
+        if (setor < 1 || setor > 4) {
+            printf("Setor invalido! Tente de novo.\\n\\n");
+            continue;
+        }
+
+        printf("Ruido (dB): ");
+        scanf("%f", &ruido);
+
+        printf("Temperatura (C): ");
+        scanf("%f", &temp);
+
+        if (temp < 0) {
+            printf("Temperatura invalida! Nao pode ser negativa.\\n\\n");
+            continue;
+        }
+
+        printf("Total de trabalhadores no setor: ");
+        scanf("%d", &trab);
+
+        printf("Trabalhadores com EPI completo: ");
+        scanf("%d", &epi);
+
+        if (epi > trab || trab < 0 || epi < 0) {
+            printf("Quantidade de trabalhadores invalida!\\n\\n");
+            continue;
+        }
+
+        if (trab > 0) {
+            perc_epi = (epi * 100.0) / trab;
+        } else {
+            perc_epi = 100.0;
+        }
+
+        printf("\\n--- RESULTADO ---\\n");
+        printf("Adesao ao EPI: %.1f%%\\n", perc_epi);
+
+        // Ruido
+        if (ruido > 100) {
+            printf("Ruido: RISCO GRAVE (> 100 dB)\\n");
+        } else if (ruido > 85) {
+            printf("Ruido: ALERTA (> 85 dB) - Usar protetor auricular\\n");
+        } else {
+            printf("Ruido: Normal\\n");
+        }
+
+        // Temperatura
+        if (temp > 40) {
+            printf("Temperatura: RISCO GRAVE (> 40 C)\\n");
+        } else if (temp > 32) {
+            printf("Temperatura: ATENCAO (> 32 C) - Fazer pausa termica\\n");
+        } else {
+            printf("Temperatura: Normal\\n");
+        }
+
+        // Status e recomendacao
+        if (ruido > 100 || temp > 40) {
+            printf("STATUS: INTERDITADO - INTERDICAO IMEDIATA!\\n");
+            printf("Recomendacao: Paralisar o setor imediatamente!\\n");
+            criticos++;
+        } else if (perc_epi < 80) {
+            printf("STATUS: Nao Conformidade Grave\\n");
+            printf("Recomendacao: Exigir EPI completo antes de continuar.\\n");
+            criticos++;
+        } else if (ruido > 85 || temp > 32) {
+            printf("STATUS: ALERTA\\n");
+            if (ruido > 85) {
+                printf("Recomendacao: Reforcar protecao auditiva.\\n");
+            }
+            if (temp > 32) {
+                printf("Recomendacao: Aplicar pausas e hidratacao.\\n");
+            }
+        } else {
+            printf("STATUS: LIBERADO\\n");
+            printf("Recomendacao: Tudo certo, manter atencao.\\n");
+        }
+
+        soma_epi = soma_epi + perc_epi;
+        total_rodadas++;
+
+        printf("\\nRegistrar outro setor? (1 = Sim, 0 = Nao): ");
+        scanf("%d", &resp);
+        printf("\\n");
+    }
+
+    printf("=== RESUMO DO DIA ===\\n");
+    if (total_rodadas > 0) {
+        printf("Media de adesao aos EPIs: %.1f%%\\n", soma_epi / total_rodadas);
+        printf("Setores em situacao critica: %d\\n", criticos);
+    } else {
+        printf("Nenhuma inspecao registrada.\\n");
+    }
+
+    return 0;
+}`
+      },
+      {
+        title: "Versão 3.0 — Código Final Blindado com I.A.",
+        notes: [
+          { label: "Função limpar_buffer():", text: "Consome caracteres residuais do teclado, evitando loop infinito caso o usuário digite letras." },
+          { label: "Validação scanf(...) != 1:", text: "Checagem estrita em todas as entradas numéricas, incluindo bloqueio de ruído < 0." },
+          { label: "Laço Estrito (1 ou 0):", text: "Validação garantindo que apenas 1 (Sim) ou 0 (Não) sejam aceitos ao encerrar ou continuar." }
+        ],
+        code: `#include <stdio.h>
+
+void limpar_buffer() {
+    int c;
+    while ((c = getchar()) != '\\n' && c != EOF);
+}
+
+int main() {
+    int setor;
+    float ruido, temp;
+    int trab, epi;
+    float perc_epi;
+    float soma_epi = 0;
+    int total_rodadas = 0;
+    int criticos = 0;
+    int resp = 1;
+
+    printf("=== RONDA DE SEGURANCA ===\\n");
+    printf("1 - Soldagem\\n");
+    printf("2 - Corte Termico\\n");
+    printf("3 - Pintura Industrial\\n");
+    printf("4 - Fundicao\\n\\n");
+
+    while (resp == 1) {
+        printf("Digite o codigo do setor (1 a 4): ");
+        if (scanf("%d", &setor) != 1 || setor < 1 || setor > 4) {
+            limpar_buffer();
+            printf("Setor invalido! Tente de novo.\\n\\n");
+            continue;
+        }
+
+        printf("Ruido (dB): ");
+        if (scanf("%f", &ruido) != 1 || ruido < 0) {
+            limpar_buffer();
+            printf("Ruido invalido! Digite apenas numeros.\\n\\n");
+            continue;
+        }
+
+        printf("Temperatura (C): ");
+        if (scanf("%f", &temp) != 1 || temp < 0) {
+            limpar_buffer();
+            printf("Temperatura invalida! Nao pode ser negativa.\\n\\n");
+            continue;
+        }
+
+        printf("Total de trabalhadores no setor: ");
+        if (scanf("%d", &trab) != 1 || trab < 0) {
+            limpar_buffer();
+            printf("Quantidade de trabalhadores invalida!\\n\\n");
+            continue;
+        }
+
+        printf("Trabalhadores com EPI completo: ");
+        if (scanf("%d", &epi) != 1 || epi > trab || epi < 0) {
+            limpar_buffer();
+            printf("Quantidade de trabalhadores invalida!\\n\\n");
+            continue;
+        }
+
+        if (trab > 0) {
+            perc_epi = (epi * 100.0) / trab;
+        } else {
+            perc_epi = 100.0;
+        }
+
+        printf("\\n--- RESULTADO ---\\n");
+        printf("Adesao ao EPI: %.1f%%\\n", perc_epi);
+
+        // Ruido
+        if (ruido > 100) {
+            printf("Ruido: RISCO GRAVE (> 100 dB)\\n");
+        } else if (ruido > 85) {
+            printf("Ruido: ALERTA (> 85 dB) - Usar protetor auricular\\n");
+        } else {
+            printf("Ruido: Normal\\n");
+        }
+
+        // Temperatura
+        if (temp > 40) {
+            printf("Temperatura: RISCO GRAVE (> 40 C)\\n");
+        } else if (temp > 32) {
+            printf("Temperatura: ATENCAO (> 32 C) - Fazer pausa termica\\n");
+        } else {
+            printf("Temperatura: Normal\\n");
+        }
+
+        // Status e recomendacao
+        if (ruido > 100 || temp > 40) {
+            printf("STATUS: INTERDITADO - INTERDICAO IMEDIATA!\\n");
+            printf("Recomendacao: Paralisar o setor imediatamente!\\n");
+            criticos++;
+        } else if (perc_epi < 80) {
+            printf("STATUS: Nao Conformidade Grave\\n");
+            printf("Recomendacao: Exigir EPI completo antes de continuar.\\n");
+            criticos++;
+        } else if (ruido > 85 || temp > 32) {
+            printf("STATUS: ALERTA\\n");
+            if (ruido > 85) {
+                printf("Recomendacao: Reforcar protecao auditiva.\\n");
+            }
+            if (temp > 32) {
+                printf("Recomendacao: Aplicar pausas e hidratacao.\\n");
+            }
+        } else {
+            printf("STATUS: LIBERADO\\n");
+            printf("Recomendacao: Tudo certo, manter atencao.\\n");
+        }
+
+        soma_epi = soma_epi + perc_epi;
+        total_rodadas++;
+
+        printf("\\nRegistrar outro setor? (1 = Sim, 0 = Nao): ");
+        while (scanf("%d", &resp) != 1 || (resp != 0 && resp != 1)) {
+            limpar_buffer();
+            printf("Opcao invalida! Digite 1 (Sim) ou 0 (Nao): ");
+        }
+        printf("\\n");
+    }
+
+    printf("=== RESUMO DO DIA ===\\n");
+    if (total_rodadas > 0) {
+        printf("Media de adesao aos EPIs: %.1f%%\\n", soma_epi / total_rodadas);
+        printf("Setores em situacao critica: %d\\n", criticos);
+    } else {
+        printf("Nenhuma inspecao registrada.\\n");
+    }
+
+    return 0;
+}`
+      }
+    ];
+
+    function highlightCCode(rawCode) {
+      let escaped = rawCode
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      escaped = escaped.replace(/(\/\/[^\n]*)/g, '<span class="syn-com">$1</span>');
+      escaped = escaped.replace(/(#include\s+&lt;[^&]+&gt;)/g, '<span class="syn-pp">$1</span>');
+      escaped = escaped.replace(/("(?:\\.|[^"\\])*")/g, '<span class="syn-str">$1</span>');
+      escaped = escaped.replace(/\b(int|float|void)\b/g, '<span class="syn-type">$1</span>');
+      escaped = escaped.replace(/\b(if|else|while|continue|return)\b/g, '<span class="syn-kw">$1</span>');
+      escaped = escaped.replace(/\b(printf|scanf|getchar|limpar_buffer|main)\b/g, '<span class="syn-fn">$1</span>');
+      escaped = escaped.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="syn-num">$1</span>');
+
+      return escaped;
+    }
+
+    let activeCodeVersionIdx = 2;
+
+    function selectCodeVersion(idx, btnEl) {
+      activeCodeVersionIdx = idx;
+      document.querySelectorAll(".code-tab").forEach(t => t.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+
+      const ver = C_VERSIONS[idx];
+      document.getElementById("cCodeViewer").innerHTML = highlightCCode(ver.code);
+
+      const notesHTML = ver.notes.map(n => `
+        <div class="diff-item">
+          <strong style="color:#f8fafc;display:block;margin-bottom:2px;">${n.label}</strong>
+          <span style="color:var(--text-secondary);">${n.text}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("cVersionNotes").innerHTML = `
+        <div class="panel-title" style="color:var(--emerald);margin-bottom:2px;">📌 Análise Técnica da Versão</div>
+        <div style="font-size:0.8rem;font-weight:700;color:var(--text-muted);">${ver.title}</div>
+        ${notesHTML}
+      `;
+    }
+
+    function copyCurrentCCode() {
+      const text = C_VERSIONS[activeCodeVersionIdx].code;
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("✅ Código-fonte em C copiado com sucesso!");
+      } catch (err) {
+        showToast("Não foi possível copiar automaticamente.");
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* =========================================================================
+       7. SLIDE 6: LIVE C TERMINAL SIMULATOR + REAL-TIME TELEMETRY GAUGES
+    ========================================================================= */
+    let simSomaEpi = 0;
+    let simTotalRodadas = 0;
+    let simCriticos = 0;
+
+    const SECTOR_NAMES = {
+      1: "1 - Soldagem",
+      2: "2 - Corte Termico",
+      3: "3 - Pintura Industrial",
+      4: "4 - Fundicao"
+    };
+
+    function updateLiveSimGauges() {
+      const ruido = parseFloat(document.getElementById("simRuido").value) || 0;
+      const temp = parseFloat(document.getElementById("simTemp").value) || 0;
+      const trab = parseInt(document.getElementById("simTrab").value, 10) || 0;
+      const epi = parseInt(document.getElementById("simEpi").value, 10) || 0;
+
+      const percEpi = trab > 0 ? Math.max(0, Math.min(100, (epi * 100) / trab)) : 100;
+      const ruidoPct = Math.max(0, Math.min(100, (ruido / 120) * 100));
+      const tempPct = Math.max(0, Math.min(100, (temp / 50) * 100));
+
+      const rCol = ruido > 100 ? "#f43f5e" : ruido > 85 ? "#facc15" : "#22c55e";
+      const tCol = temp > 40 ? "#f43f5e" : temp > 32 ? "#facc15" : "#22c55e";
+      const eCol = percEpi < 80 ? "#f43f5e" : "#22c55e";
+
+      document.getElementById("liveTelemetryStrip").innerHTML = `
+        <div>
+          <div class="gauge-label-row"><span style="color:#94a3b8;">Ruído</span><span style="color:${rCol};">${ruido.toFixed(0)} dB</span></div>
+          <div class="gauge-track"><div class="gauge-fill" style="width:${ruidoPct}%;background:${rCol};"></div></div>
+        </div>
+        <div>
+          <div class="gauge-label-row"><span style="color:#94a3b8;">Calor</span><span style="color:${tCol};">${temp.toFixed(0)} °C</span></div>
+          <div class="gauge-track"><div class="gauge-fill" style="width:${tempPct}%;background:${tCol};"></div></div>
+        </div>
+        <div>
+          <div class="gauge-label-row"><span style="color:#94a3b8;">Adesão EPI</span><span style="color:${eCol};">${percEpi.toFixed(0)}%</span></div>
+          <div class="gauge-track"><div class="gauge-fill" style="width:${percEpi}%;background:${eCol};"></div></div>
+        </div>
+      `;
+    }
+
+    function applySimPreset(setor, ruido, temp, trab, epi) {
+      document.getElementById("simSetor").value = String(setor);
+      document.getElementById("simRuido").value = ruido;
+      document.getElementById("simTemp").value = temp;
+      document.getElementById("simTrab").value = trab;
+      document.getElementById("simEpi").value = epi;
+      updateLiveSimGauges();
+    }
+
+    function appendTerminalHTML(htmlStr) {
+      const out = document.getElementById("terminalOutput");
+      out.insertAdjacentHTML("beforeend", htmlStr);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function updateSimStatsPill() {
+      document.getElementById("simStatsPill").textContent =
+        `Rodadas: ${simTotalRodadas} | Críticos: ${simCriticos}`;
+    }
+
+    function resetSimTerminal() {
+      simSomaEpi = 0;
+      simTotalRodadas = 0;
+      simCriticos = 0;
+      updateSimStatsPill();
+
+      const out = document.getElementById("terminalOutput");
+      out.innerHTML = `<span class="t-cyan">=== RONDA DE SEGURANCA ===</span>\n1 - Soldagem\n2 - Corte Termico\n3 - Pintura Industrial\n4 - Fundicao\n\n<span class="t-dim">[Aguardando entrada do técnico do SESMT...]</span>\n`;
+    }
+
+    function runSimInspection() {
+      const setor = parseInt(document.getElementById("simSetor").value, 10);
+      const ruido = parseFloat(document.getElementById("simRuido").value);
+      const temp = parseFloat(document.getElementById("simTemp").value);
+      const trab = parseInt(document.getElementById("simTrab").value, 10);
+      const epi = parseInt(document.getElementById("simEpi").value, 10);
+
+      let log = `\nDigite o codigo do setor (1 a 4): <span class="t-cyan">${setor}</span> (${SECTOR_NAMES[setor] || "Invalido"})\n`;
+
+      if (isNaN(setor) || setor < 1 || setor > 4) {
+        log += `<span class="t-red">Setor invalido! Tente de novo.</span>\n`;
+        appendTerminalHTML(log);
+        return;
+      }
+
+      log += `Ruido (dB): <span class="t-cyan">${isNaN(ruido) ? "?" : ruido}</span>\n`;
+      if (isNaN(ruido) || ruido < 0) {
+        log += `<span class="t-red">Ruido invalido! Digite apenas numeros.</span>\n`;
+        appendTerminalHTML(log);
+        return;
+      }
+
+      log += `Temperatura (C): <span class="t-cyan">${isNaN(temp) ? "?" : temp}</span>\n`;
+      if (isNaN(temp) || temp < 0) {
+        log += `<span class="t-red">Temperatura invalida! Nao pode ser negativa.</span>\n`;
+        appendTerminalHTML(log);
+        return;
+      }
+
+      log += `Total de trabalhadores no setor: <span class="t-cyan">${isNaN(trab) ? "?" : trab}</span>\n`;
+      if (isNaN(trab) || trab < 0) {
+        log += `<span class="t-red">Quantidade de trabalhadores invalida!</span>\n`;
+        appendTerminalHTML(log);
+        return;
+      }
+
+      log += `Trabalhadores com EPI completo: <span class="t-cyan">${isNaN(epi) ? "?" : epi}</span>\n`;
+      if (isNaN(epi) || epi > trab || epi < 0) {
+        log += `<span class="t-red">Quantidade de trabalhadores invalida!</span>\n`;
+        appendTerminalHTML(log);
+        return;
+      }
+
+      const perc_epi = trab > 0 ? (epi * 100.0) / trab : 100.0;
+
+      log += `\n<span class="t-cyan">--- RESULTADO ---</span>\n`;
+      log += `Adesao ao EPI: <strong>${perc_epi.toFixed(1)}%</strong>\n`;
+
+      if (ruido > 100) {
+        log += `Ruido: <span class="t-red">RISCO GRAVE (&gt; 100 dB)</span>\n`;
+      } else if (ruido > 85) {
+        log += `Ruido: <span class="t-yellow">ALERTA (&gt; 85 dB) - Usar protetor auricular</span>\n`;
+      } else {
+        log += `Ruido: <span class="t-green">Normal</span>\n`;
+      }
+
+      if (temp > 40) {
+        log += `Temperatura: <span class="t-red">RISCO GRAVE (&gt; 40 C)</span>\n`;
+      } else if (temp > 32) {
+        log += `Temperatura: <span class="t-yellow">ATENCAO (&gt; 32 C) - Fazer pausa termica</span>\n`;
+      } else {
+        log += `Temperatura: <span class="t-green">Normal</span>\n`;
+      }
+
+      if (ruido > 100 || temp > 40) {
+        log += `<span class="t-red">STATUS: INTERDITADO - INTERDICAO IMEDIATA!</span>\n`;
+        log += `<span class="t-red">Recomendacao: Paralisar o setor imediatamente!</span>\n`;
+        simCriticos++;
+      } else if (perc_epi < 80) {
+        log += `<span class="t-red">STATUS: Nao Conformidade Grave</span>\n`;
+        log += `<span class="t-red">Recomendacao: Exigir EPI completo antes de continuar.</span>\n`;
+        simCriticos++;
+      } else if (ruido > 85 || temp > 32) {
+        log += `<span class="t-yellow">STATUS: ALERTA</span>\n`;
+        if (ruido > 85) {
+          log += `<span class="t-yellow">Recomendacao: Reforcar protecao auditiva.</span>\n`;
+        }
+        if (temp > 32) {
+          log += `<span class="t-yellow">Recomendacao: Aplicar pausas e hidratacao.</span>\n`;
+        }
+      } else {
+        log += `<span class="t-green">STATUS: LIBERADO</span>\n`;
+        log += `<span class="t-green">Recomendacao: Tudo certo, manter atencao.</span>\n`;
+      }
+
+      simSomaEpi += perc_epi;
+      simTotalRodadas++;
+      updateSimStatsPill();
+
+      log += `\n<span class="t-dim">Registrar outro setor? (1 = Sim, 0 = Nao) -> Aguardando próxima ação...</span>\n`;
+      appendTerminalHTML(log);
+    }
+
+    function finishSimDay() {
+      let log = `\nRegistrar outro setor? (1 = Sim, 0 = Nao): <span class="t-cyan">0</span>\n\n`;
+      log += `<span class="t-cyan">=== RESUMO DO DIA ===</span>\n`;
+      if (simTotalRodadas > 0) {
+        const media = simSomaEpi / simTotalRodadas;
+        log += `Media de adesao aos EPIs: <span class="t-green">${media.toFixed(1)}%</span>\n`;
+        log += `Setores em situacao critica: <span class="${simCriticos > 0 ? "t-red" : "t-green"}">${simCriticos}</span>\n`;
+      } else {
+        log += `Nenhuma inspecao registrada.\n`;
+      }
+      appendTerminalHTML(log);
+    }
+
+    /* =========================================================================
+       8. SLIDE 7: INTEGRATED INTERACTIVE KANBAN BOARD (GRUPO 4)
+    ========================================================================= */
+    const INITIAL_KB_COLUMNS = [
+      {
+        id: "col1",
+        step: "Etapa 01",
+        title: "Análise do Problema",
+        responsibleLabel: "Responsável: ADHONAY",
+        filterKey: "adhonay",
+        themeNum: 1,
+        cards: [
+          {
+            id: "c1-1",
+            tag: "Campo • 20/11/26",
+            title: "Rondar os Setores (Soldagem, Corte, Pintura, Fundição)",
+            desc: "Acompanhamento presencial das rondas diárias do SESMT nos quatro setores críticos da planta siderúrgica e caldeiraria pesada.",
+            bullets: [
+              "Mapeamento prático da rotina dos técnicos de Segurança do Trabalho.",
+              "Cobertura completa: Soldagem, Corte Térmico, Pintura Industrial e Fundição.",
+              "Observação direta do fluxo de trabalho e pontos de gargalo."
+            ],
+            status: "done"
+          },
+          {
+            id: "c1-2",
+            tag: "Medição",
+            title: "Verificar Níveis de Ruído, Temperatura e EPIs",
+            desc: "Coleta e conferência dos parâmetros ambientais críticos e aderência ao uso obrigatório dos Equipamentos de Proteção Individual.",
+            bullets: [
+              "Monitoramento de ruído contínuo e de impacto (em decibéis - dB).",
+              "Avaliação de sobrecarga térmica nos postos próximos a fornos e corte.",
+              "Checagem de conformidade dos EPIs por função operacional."
+            ],
+            status: "done"
+          },
+          {
+            id: "c1-3",
+            tag: "Diagnóstico",
+            title: "Analisar a Situação-Problema (Blocos de notas e atrasos)",
+            desc: "Identificado que as anotações são feitas em blocos físicos e consolidadas apenas no fim da semana, impedindo ação preventiva imediata.",
+            bullets: [
+              "Latência de até 5 dias entre a detecção do risco e a análise gerencial.",
+              "Risco de perda, rasura ou ilegibilidade dos registros em papel.",
+              "Falta de histórico centralizado por setor e turno."
+            ],
+            status: "done"
+          },
+          {
+            id: "c1-4",
+            tag: "Priorização",
+            title: "Identificar Problemas Críticos e Não-Críticos",
+            desc: "Classificação dos achados por severidade operacional para orientar prioridades de bloqueio, alerta e automação.",
+            bullets: [
+              "Críticos: operação acima do limite de ruído/calor sem pausa térmica ou sem EPI.",
+              "Não-Críticos: padronização de formulários e relatórios semanais gerenciais.",
+              "Matriz de impacto aplicada para nortear as regras de negócio."
+            ],
+            status: "done"
+          },
+          {
+            id: "c1-5",
+            tag: "Riscos",
+            title: "Documentar Todos os Problemas (Risco de acidente, fadiga, multas)",
+            desc: "Consolidação técnica das consequências humanas, operacionais e legais da demora na tomada de decisão do SESMT.",
+            bullets: [
+              "Exposição prolongada gera fadiga extrema e queda de reflexo dos operadores.",
+              "Aumento direto da probabilidade de acidentes graves na caldeiraria.",
+              "Passivo trabalhista e multas por descumprimento das Normas Regulamentadoras."
+            ],
+            status: "done"
+          },
+          {
+            id: "c1-6",
+            tag: "Entrega • 23/11/23",
+            title: "Entregar Documentação dos Problemas à Equipe",
+            desc: "Entrega formal do relatório objetivo de Análise de Negócios (3 páginas) para Bernado e Shevichenco estruturarem as regras.",
+            bullets: [
+              "Documento enxuto, direto ao ponto e validado com a realidade de campo.",
+              "Passagem de bastão estruturada da Etapa 01 para a Etapa 02.",
+              "Base oficial para criação das regras de negócio do sistema."
+            ],
+            status: "done"
+          }
+        ]
+      },
+      {
+        id: "col2",
+        step: "Etapa 02",
+        title: "Regra de Negócios",
+        responsibleLabel: "BERNADO e SHEVICHENCO",
+        filterKey: "bernado_shevichenco",
+        themeNum: 2,
+        cards: [
+          {
+            id: "c2-1",
+            tag: "Alinhamento",
+            title: "Receber Documentação de Adhonay",
+            desc: "Recebimento e leitura técnica do diagnóstico de campo produzido pela Coordenação de Análise de Negócios.",
+            bullets: [
+              "Revisão de cada problema observado nos 4 setores industriais.",
+              "Mapeamento das necessidades reais dos técnicos do SESMT.",
+              "Alinhamento de escopo entre análise e modelagem lógica."
+            ],
+            status: "done"
+          },
+          {
+            id: "c2-2",
+            tag: "Estudo",
+            title: "Analisar Diagnóstico da Situação-Problema",
+            desc: "Decomposição dos cenários de risco para transformar observações de campo em condições lógicas objetivas.",
+            bullets: [
+              "Definição dos parâmetros de entrada: Setor, Ruído (dB), Temperatura (°C) e EPI.",
+              "Identificação dos gatilhos que exigem resposta em tempo real.",
+              "Eliminação da dependência de consolidação apenas no fim da semana."
+            ],
+            status: "done"
+          },
+          {
+            id: "c2-3",
+            tag: "Ideação",
+            title: "Estudar e Discutir as Ideias Preliminares",
+            desc: "Brainstorming técnico entre Bernado e Shevichenco para definir fluxos de alerta, pausas térmicas e reforço de EPIs.",
+            bullets: [
+              "Definição de faixas de tolerância: Normal, Atenção e Crítico.",
+              "Fluxo de ação imediata quando um limite ambiental é ultrapassado.",
+              "Estruturação simples e rápida para operação em ambiente industrial."
+            ],
+            status: "done"
+          },
+          {
+            id: "c2-4",
+            tag: "Modelagem",
+            title: "Criar Regras de Negócio Estruturadas (RN-01 a RN-05)",
+            desc: "Formalização das regras consolidadas que governam o funcionamento e as decisões automáticas do sistema em C.",
+            bullets: [
+              "RN-01 / RN-02: Validação na entrada e interdição imediata (>100 dB ou >40 °C).",
+              "RN-03: Alerta operacional (>85 dB protetor auricular; >32 °C pausa térmica).",
+              "RN-04 / RN-05: Conformidade de EPI (<80%) e consolidação do resumo diário."
+            ],
+            status: "done"
+          },
+          {
+            id: "c2-5",
+            tag: "Documentação",
+            title: "Documentar Regras de Negócio & Fluxo BPMN 2.0",
+            desc: "Entrega da especificação lógica completa e rastreável para o desenvolvimento do código em C pelo Diego.",
+            bullets: [
+              "Cada regra vinculada diretamente a um problema levantado pelo Adhonay.",
+              "Critérios claros de entrada, processamento e saída esperada.",
+              "Handoff técnico pronto para implementação."
+            ],
+            status: "done"
+          }
+        ]
+      },
+      {
+        id: "col3",
+        step: "Etapa 03",
+        title: "Código do Programa",
+        responsibleLabel: "Responsável: DIEGO",
+        filterKey: "diego",
+        themeNum: 3,
+        cards: [
+          {
+            id: "c3-1",
+            tag: "Handoff Técnico",
+            title: "Receber Regras de Negócio de Bernado e Shevichenco",
+            desc: "Leitura e interpretação das regras RN-01 a RN-05 para conversão em lógica de programação estruturada.",
+            bullets: [
+              "Mapeamento das variáveis de controle e limites numéricos.",
+              "Validação dos fluxos condicionais (if/else) para alertas imediatos.",
+              "Alinhamento de requisitos funcionais com a equipe de regras."
+            ],
+            status: "done"
+          },
+          {
+            id: "c3-2",
+            tag: "Arquitetura",
+            title: "Analisar e Planejar Arquitetura do Sistema",
+            desc: "Estruturação modular do software antes da codificação para garantir clareza, manutenção e rapidez.",
+            bullets: [
+              "Definição de variáveis de controle para Rondas, Setores e Ocorrências.",
+              "Separação em etapas: validação de entrada, análise de risco e resumo diário.",
+              "Planejamento de interface limpa e objetiva no terminal."
+            ],
+            status: "done"
+          },
+          {
+            id: "c3-3",
+            tag: "Linguagem C",
+            title: "Iniciar Desenvolvimento em C do Código Inicial (V1)",
+            desc: "Implementação do código-fonte inicial em linguagem C aplicando as regras de monitoramento de ruído, calor e EPIs.",
+            bullets: [
+              "Codificação em C puro com estruturas condicionais e cálculo de adesão.",
+              "Disparo automático de alerta de Pausa Térmica e Reforço de EPI.",
+              "Base funcional validada antes dos refinamentos com I.A."
+            ],
+            status: "done"
+          },
+          {
+            id: "c3-4",
+            tag: "Qualidade",
+            title: "Testar Código Preliminar (Validação com SESMT)",
+            desc: "Execução de casos de teste simulando rondas reais nos setores de Soldagem, Corte, Pintura e Fundição.",
+            bullets: [
+              "Testes com valores dentro da tolerância e cenários extremos de calor/ruído.",
+              "Verificação de conformidade e não conformidade de EPIs.",
+              "Validação da precisão dos alertas emitidos pelo programa."
+            ],
+            status: "done"
+          },
+          {
+            id: "c3-5",
+            tag: "Refinamento",
+            title: "Ajustar e Refinar Código (V2 e V3 com limpar_buffer)",
+            desc: "Polimento final do programa em C com função limpar_buffer() e validação de retorno do scanf.",
+            bullets: [
+              "Tratamento de entradas inválidas ou não numéricas do usuário.",
+              "Formatação clara dos avisos críticos na tela para ação rápida.",
+              "Código compilado, limpo e pronto para demonstração."
+            ],
+            status: "done"
+          }
+        ]
+      },
+      {
+        id: "col4",
+        step: "Etapa 04",
+        title: "Finalização do Projeto",
+        responsibleLabel: "Responsável: GRUPO 4",
+        filterKey: "grupo4",
+        themeNum: 4,
+        cards: [
+          {
+            id: "c4-1",
+            tag: "Integração",
+            title: "Consolidar e Documentar Trajetória do Grupo",
+            desc: "Reunião de todas as entregas do Grupo 4 mostrando a evolução desde a visita de campo até o software em C.",
+            bullets: [
+              "Conexão ponta a ponta: Problema → Regras de Negócio → Código em C.",
+              "Registro histórico das decisões tomadas por cada integrante.",
+              "Organização do portfólio completo da Demanda Industrial 15."
+            ],
+            status: "done"
+          },
+          {
+            id: "c4-2",
+            tag: "Visual",
+            title: "Preparar Apresentação Final (APInverso Cyber-HUD)",
+            desc: "Construção do suporte visual interativo para conduzir a apresentação de forma dinâmica e profissional.",
+            bullets: [
+              "Apresentação em slides com logo animada APInverso e simulador C ao vivo.",
+              "Quadro Kanban interativo integrado com destaque por etapa e responsável.",
+              "Clareza executiva para banca e equipe técnica."
+            ],
+            status: "done"
+          },
+          {
+            id: "c4-3",
+            tag: "Revisão",
+            title: "Revisar Relatório Técnico (3 páginas) e Uso de I.A.",
+            desc: "Conferência final dos documentos escritos garantindo objetividade, transparência e alinhamento técnico.",
+            bullets: [
+              "Revisão das datas (campo em 20/11/26 e entrega em 23/11/23).",
+              "Documentação transparente do uso de I.A. nos PDFs, HTML e código C.",
+              "Aderência total ao desafio do SESMT."
+            ],
+            status: "done"
+          },
+          {
+            id: "c4-4",
+            tag: "Ensaio",
+            title: "Treinar Apresentação Oral",
+            desc: "Ensaio sincronizado entre os quatro integrantes para garantir domínio do tempo e fluidez na transição entre slides.",
+            bullets: [
+              "Adhonay apresenta o diagnóstico de campo e problemas críticos.",
+              "Bernado e Shevichenco explicam o BPMN 2.0 e as regras de negócio.",
+              "Diego demonstra o código em C e o Grupo 4 encerra a solução."
+            ],
+            status: "doing"
+          },
+          {
+            id: "c4-5",
+            tag: "Conclusão",
+            title: "Aprovação e Entrega Final do Projeto (Demo APInverso)",
+            desc: "Apresentação oficial e demonstração prática da solução funcionando para resolver o problema das rondas do SESMT.",
+            bullets: [
+              "Demonstração ao vivo do fluxo completo de monitoramento no simulador.",
+              "Entrega dos artefatos documentais e do código-fonte em C.",
+              "Conclusão com sucesso da Demanda Industrial 15 — Grupo 4."
+            ],
+            status: "doing"
+          }
+        ]
+      }
+    ];
+
+    let kbColumns = JSON.parse(JSON.stringify(INITIAL_KB_COLUMNS));
+    let kbActiveFilter = "all";
+    let kbCurrentCardId = null;
+    let kbDraggedCardId = null;
+    let kbDraggedFromCol = null;
+
+    function renderKanbanBoard() {
+      const wb = document.getElementById("kanbanWhiteboard");
+      wb.innerHTML = "";
+
+      kbColumns.forEach(col => {
+        const colEl = document.createElement("div");
+        colEl.className = `kb-col kb-col-${col.themeNum}`;
+
+        if (kbActiveFilter !== "all") {
+          if (col.filterKey === kbActiveFilter) colEl.classList.add("highlighted");
+          else colEl.classList.add("dimmed");
+        }
+
+        colEl.addEventListener("dragover", e => {
+          e.preventDefault();
+          colEl.classList.add("drag-over");
+        });
+        colEl.addEventListener("dragleave", () => {
+          colEl.classList.remove("drag-over");
+        });
+        colEl.addEventListener("drop", e => {
+          e.preventDefault();
+          colEl.classList.remove("drag-over");
+          if (kbDraggedCardId && kbDraggedFromCol) {
+            moveKbCard(kbDraggedCardId, kbDraggedFromCol, col.id);
+          }
+        });
+
+        colEl.innerHTML = `
+          <div class="kb-col-header">
+            <span class="kb-col-count">${col.cards.length}</span>
+            <div class="kb-col-badge">${col.step}</div>
+            <div class="kb-col-title">${col.title}</div>
+            <div class="kb-col-resp">${col.responsibleLabel}</div>
+          </div>
+        `;
+
+        const listEl = document.createElement("div");
+        listEl.className = "kb-cards-list";
+
+        col.cards.forEach((card, idx) => {
+          const cardEl = document.createElement("div");
+          cardEl.className = `kb-postit t${col.themeNum}`;
+          cardEl.draggable = true;
+
+          cardEl.addEventListener("dragstart", () => {
+            kbDraggedCardId = card.id;
+            kbDraggedFromCol = col.id;
+            cardEl.style.opacity = "0.5";
+          });
+          cardEl.addEventListener("dragend", () => {
+            kbDraggedCardId = null;
+            kbDraggedFromCol = null;
+            cardEl.style.opacity = "1";
+          });
+          cardEl.addEventListener("click", () => openKbDetailModal(card.id));
+
+          const stMap = {
+            done: { text: "✓ Concluído", cls: "kb-st-done" },
+            doing: { text: "● Em Andamento", cls: "kb-st-doing" },
+            todo: { text: "○ A Fazer", cls: "kb-st-todo" }
+          };
+          const st = stMap[card.status] || stMap.todo;
+
+          cardEl.innerHTML = `
+            <div class="kb-pin"></div>
+            <div class="kb-postit-meta">
+              <span class="kb-num">#${idx + 1}</span>
+              <span class="kb-tag">${card.tag}</span>
+            </div>
+            <div class="kb-postit-title">${card.title}</div>
+            <div class="kb-postit-foot">
+              <span class="kb-st-pill ${st.cls}">${st.text}</span>
+              <span style="color:#475569;">Abrir 🔍</span>
+            </div>
+          `;
+          listEl.appendChild(cardEl);
+        });
+
+        const footerEl = document.createElement("div");
+        footerEl.className = "kb-col-footer";
+        footerEl.innerHTML = getKbFooterAvatars(col.filterKey);
+
+        colEl.appendChild(listEl);
+        colEl.appendChild(footerEl);
+        wb.appendChild(colEl);
+      });
+
+      updateKbProgress();
+    }
+
+    function getKbFooterAvatars(key) {
+      if (key === "adhonay") {
+        return `<span class="kb-avatar-pill" onclick="toggleKbChip('adhonay')">${AVATARS.adhonay}<span>Adhonay</span></span>`;
+      }
+      if (key === "bernado_shevichenco") {
+        return `
+          <span class="kb-avatar-pill" onclick="toggleKbChip('bernado_shevichenco')">${AVATARS.bernado}<span>Bernado</span></span>
+          <span class="kb-avatar-pill" onclick="toggleKbChip('bernado_shevichenco')">${AVATARS.shevichenco}<span>Shevichenco</span></span>
+        `;
+      }
+      if (key === "diego") {
+        return `<span class="kb-avatar-pill" onclick="toggleKbChip('diego')">${AVATARS.diego}<span>Diego</span></span>`;
+      }
+      return `
+        <span class="kb-avatar-pill" onclick="toggleKbChip('grupo4')">
+          ${AVATARS.adhonay}${AVATARS.bernado}${AVATARS.shevichenco}${AVATARS.diego}
+          <span>Grupo 4</span>
+        </span>
+      `;
+    }
+
+    function updateKbProgress() {
+      let total = 0;
+      let score = 0;
+      kbColumns.forEach(col => {
+        col.cards.forEach(card => {
+          total++;
+          if (card.status === "done") score += 1;
+          else if (card.status === "doing") score += 0.5;
+        });
+      });
+      const pct = total ? Math.round((score / total) * 100) : 0;
+      document.getElementById("kbProgressFill").style.width = `${pct}%`;
+      document.getElementById("kbProgressText").textContent = `${pct}%`;
+    }
+
+    function setKbFilter(key, btnEl) {
+      kbActiveFilter = key;
+      document.querySelectorAll(".kb-chip").forEach(c => c.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      renderKanbanBoard();
+    }
+
+    function toggleKbChip(key) {
+      const nextKey = kbActiveFilter === key ? "all" : key;
+      const chip = document.querySelector(`.kb-chip[data-kbfilter="${nextKey}"]`);
+      setKbFilter(nextKey, chip);
+    }
+
+    function resetKanbanBoard() {
+      kbColumns = JSON.parse(JSON.stringify(INITIAL_KB_COLUMNS));
+      kbActiveFilter = "all";
+      document.querySelectorAll(".kb-chip").forEach(c => c.classList.remove("active"));
+      const allChip = document.querySelector('.kb-chip[data-kbfilter="all"]');
+      if (allChip) allChip.classList.add("active");
+      renderKanbanBoard();
+      showToast("↺ Quadro Kanban restaurado ao estado original!");
+    }
+
+    function moveKbCard(cardId, fromColId, toColId) {
+      if (fromColId === toColId) return;
+      const fromCol = kbColumns.find(c => c.id === fromColId);
+      const toCol = kbColumns.find(c => c.id === toColId);
+      if (!fromCol || !toCol) return;
+
+      const idx = fromCol.cards.findIndex(c => c.id === cardId);
+      if (idx === -1) return;
+
+      const [moved] = fromCol.cards.splice(idx, 1);
+      toCol.cards.push(moved);
+      renderKanbanBoard();
+      showToast(`Post-it movido para "${toCol.title}"`);
+    }
+
+    function openKbDetailModal(cardId) {
+      let foundCol = null;
+      let foundCard = null;
+      kbColumns.forEach(col => {
+        col.cards.forEach(card => {
+          if (card.id === cardId) {
+            foundCol = col;
+            foundCard = card;
+          }
+        });
+      });
+      if (!foundCard) return;
+
+      kbCurrentCardId = cardId;
+      document.getElementById("kbModalHead").className = `modal-head t${foundCol.themeNum}`;
+      document.getElementById("kbModalCol").textContent = `${foundCol.step} • ${foundCol.title} (${foundCard.tag})`;
+      document.getElementById("kbModalTitle").textContent = foundCard.title;
+      document.getElementById("kbModalResp").textContent = foundCol.responsibleLabel;
+      document.getElementById("kbModalDesc").textContent = foundCard.desc;
+
+      const ul = document.getElementById("kbModalBullets");
+      ul.innerHTML = "";
+      (foundCard.bullets || []).forEach(b => {
+        const li = document.createElement("li");
+        li.textContent = b;
+        ul.appendChild(li);
+      });
+
+      refreshKbStatusButtons(foundCard.status);
+      document.getElementById("kbDetailModal").classList.add("open");
+    }
+
+    function refreshKbStatusButtons(st) {
+      document.querySelectorAll("#kbStatusBtns .st-select-btn").forEach(btn => {
+        btn.className = "st-select-btn";
+        if (btn.dataset.st === st) {
+          btn.classList.add(`sel-${st}`);
+        }
+      });
+    }
+
+    function changeKbCardStatus(newSt) {
+      if (!kbCurrentCardId) return;
+      kbColumns.forEach(col => {
+        col.cards.forEach(card => {
+          if (card.id === kbCurrentCardId) card.status = newSt;
+        });
+      });
+      refreshKbStatusButtons(newSt);
+      renderKanbanBoard();
+    }
+
+    function removeKbCard() {
+      if (!kbCurrentCardId) return;
+      kbColumns.forEach(col => {
+        col.cards = col.cards.filter(c => c.id !== kbCurrentCardId);
+      });
+      closeModalById("kbDetailModal");
+      renderKanbanBoard();
+      showToast("Post-it removido do quadro.");
+    }
+
+    function openKbAddModal() {
+      document.getElementById("kbNewTitle").value = "";
+      document.getElementById("kbNewTag").value = "Tarefa Ao Vivo";
+      document.getElementById("kbNewDesc").value = "";
+      document.getElementById("kbTitleError").style.display = "none";
+      document.getElementById("kbAddModal").classList.add("open");
+      setTimeout(() => document.getElementById("kbNewTitle").focus(), 60);
+    }
+
+    function saveNewKbCard() {
+      const colId = document.getElementById("kbNewCol").value;
+      const title = document.getElementById("kbNewTitle").value.trim();
+      const tag = document.getElementById("kbNewTag").value.trim() || "Tarefa";
+      const desc = document.getElementById("kbNewDesc").value.trim() || "Item criado ao vivo durante a apresentação.";
+
+      if (!title) {
+        document.getElementById("kbTitleError").style.display = "block";
+        return;
+      }
+
+      const target = kbColumns.find(c => c.id === colId);
+      if (target) {
+        target.cards.push({
+          id: "kb-custom-" + Date.now(),
+          tag,
+          title,
+          desc,
+          bullets: [desc],
+          status: "todo"
+        });
+      }
+
+      closeModalById("kbAddModal");
+      renderKanbanBoard();
+      showToast("📌 Novo post-it adicionado ao Kanban!");
+    }
+
+    function closeModalById(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function closeBackdrop(e, id) {
+      if (e.target.id === id) closeModalById(id);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastBanner");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    /* =========================================================================
+       INITIALIZATION
+    ========================================================================= */
+    window.onload = function () {
+      injectAvatars();
+      initParticleCanvas();
+      initTiltAndSpotlight();
+      selectSector(0, document.querySelector(".sector-btn-card"));
+      selectBpmnNode(0, document.querySelector(".bpmn-node"));
+      selectCodeVersion(2, document.querySelectorAll(".code-tab")[2]);
+      updateLiveSimGauges();
+      resetSimTerminal();
+      renderKanbanBoard();
+      goToSlide(0);
+    };
+  </script>
+</body>
+</html>
